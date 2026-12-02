@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Calendario"
 include(":app")
+include(":familia")

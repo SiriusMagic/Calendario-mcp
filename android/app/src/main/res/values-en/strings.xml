@@ -1,6 +1,4 @@
 <resources>
-    <string name="about">About</string>
-    <string name="accent">Accent colour</string>
     <string name="accent_blue">Blue</string>
     <string name="accent_green">Green</string>
     <string name="accent_lime">Lime</string>
@@ -14,19 +12,15 @@
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
     <string name="delete">Delete</string>
-    <string name="done">Done</string>
     <string name="hour">Hour</string>
     <string name="minute">Minute</string>
     <string name="more">More options</string>
-    <string name="privacy">Privacy policy</string>
     <string name="save">Save</string>
     <string name="settings">Settings</string>
-    <string name="themes">Themes</string>
     <string name="theme_black">Black</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="theme_system">System</string>
-    <string name="version_title">Version</string>
     <string name="app_name">Calendario</string>
     <string name="accent_red">Red</string>
     <string name="all_day">All day</string>
@@ -102,9 +96,7 @@
     <string name="views">Views</string>
     <string name="week_numbers">Show week numbers</string>
     <string name="year">Year</string>
-    <string name="mcp_settings_hint">Controlled from Arka: turning it on, allowing it locally and creating tokens.</string>
     <string name="privacy_text">Calendario has no ads or analytics. Your events and important days are kept only on this phone, out of cloud backups. Holidays are worked out on the phone. Only if you turn on MCP Mode can the AI you connect with a token read your events and, with a read-and-write token, create or delete them through the relay.</string>
-    <string name="mcp_title">MCP mode</string>
     <string name="mcp_online">Connected to the internet</string>
     <string name="mcp_connecting">Connecting…</string>
     <string name="mcp_offline">Offline</string>

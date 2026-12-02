@@ -26,9 +26,14 @@ import com.zirakusa.calendario.ui.theme.CalColors
 import com.zirakusa.calendario.ui.theme.CalTheme
 import java.time.LocalDate
 import java.time.temporal.WeekFields
+import android.content.Context
+import com.zirakusa.familia.Languages
 
 /** Creates the state, plans the reminders, opens the day of a reminder and does what the screens ask. */
 class MainActivity : ComponentActivity() {
+    /** Ajustes › Idioma (family module, as in Stone). */
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Languages.wrap(newBase))
+
     private lateinit var state: CalState
     private var asked = 0
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { asked++ }
