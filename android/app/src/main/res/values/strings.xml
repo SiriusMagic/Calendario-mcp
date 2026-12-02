@@ -1,6 +1,4 @@
 <resources>
-    <string name="about">Acerca de</string>
-    <string name="accent">Color de acento</string>
     <string name="accent_blue">Azul</string>
     <string name="accent_green">Verde</string>
     <string name="accent_lime">Lima</string>
@@ -14,19 +12,15 @@
     <string name="cancel">Cancelar</string>
     <string name="close">Cerrar</string>
     <string name="delete">Eliminar</string>
-    <string name="done">Hecho</string>
     <string name="hour">Hora</string>
     <string name="minute">Minuto</string>
     <string name="more">Más opciones</string>
-    <string name="privacy">Política de privacidad</string>
     <string name="save">Guardar</string>
     <string name="settings">Ajustes</string>
-    <string name="themes">Temas</string>
     <string name="theme_black">Negro</string>
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
     <string name="theme_system">Sistema</string>
-    <string name="version_title">Versión</string>
     <string name="app_name">Calendario</string>
     <string name="accent_red">Rojo</string>
     <string name="all_day">Todo el día</string>
@@ -102,9 +96,7 @@
     <string name="views">Vistas</string>
     <string name="week_numbers">Mostrar los números de la semana</string>
     <string name="year">Año</string>
-    <string name="mcp_settings_hint">Lo controla Arka: activarlo, permitirlo en local y crear tokens.</string>
     <string name="privacy_text">Calendario no tiene anuncios ni estadísticas. Tus eventos y días importantes se guardan solo en este teléfono, fuera de las copias en la nube. Los feriados se calculan en el teléfono. Solo si activas el Modo MCP, la IA que conectes con un token puede leer tus eventos y, si el token es de lectura y escritura, crearlos o eliminarlos a través del relay.</string>
-    <string name="mcp_title">Modo MCP</string>
     <string name="mcp_online">Conectado a internet</string>
     <string name="mcp_connecting">Conectando…</string>
     <string name="mcp_offline">Sin conexión</string>

@@ -3,6 +3,7 @@ package com.zirakusa.calendario
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso.onView
@@ -119,7 +120,12 @@ class ScreenshotsTest {
         compose.onNodeWithText("Domingo").performClick()
         compose.onNodeWithText("Modo MCP").assertExists()
         shot("settings")
-        compose.onNodeWithText("Lo controla Arka", substring = true).assertExists()
+        // The family's settings from Stone (module familia).
+        listOf("Pantalla inmersiva", "Idioma", "Modo MCP", "Opiniones y sugerencias", "Sobre Calendario").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
+        compose.onNodeWithText("Temas y personalización").performScrollTo().performClick()
+        compose.onNodeWithText("Restablecer personalización").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("Atrás").performScrollTo().performClick()
+        compose.onNodeWithText("Sobre Calendario").performScrollTo().assertExists()
         shot("mcp")
         state.page = Page.MAIN
         state.changeTheme(ThemeMode.LIGHT); state.changeAccent(Accent.AZUL)

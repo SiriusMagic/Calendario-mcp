@@ -1,6 +1,5 @@
 package com.zirakusa.calendario.ui.screens
 
-import com.zirakusa.calendario.IconCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zirakusa.calendario.BuildConfig
 import com.zirakusa.calendario.R
 import com.zirakusa.calendario.data.FirstDay
 import com.zirakusa.calendario.mcp.McpMode
@@ -30,10 +28,22 @@ import com.zirakusa.calendario.mcp.RelayLink
 import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.Page
 import com.zirakusa.calendario.ui.theme.CalColors
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.zirakusa.familia.ui.FamiliaPage
+import com.zirakusa.familia.ui.FamiliaPageScreen
+import com.zirakusa.familia.ui.FamiliaSettingsRows
+import com.zirakusa.familia.ui.FamiliaMcp
 
-/** «Ajustes»: week, holidays, reminders, clean-up, Modo MCP, Temas, privacy and version. */
+/**
+ * «Ajustes»: the app's own options, then the family's settings from Stone (module `familia`): Temas y personalización,
+ * Pantalla inmersiva, Idioma, Modo MCP (opens Arka), Opiniones y sugerencias and Sobre Calendario.
+ */
 @Composable fun SettingsScreen(state: CalState, toast: (String) -> Unit, openArka: () -> Unit = {}) {
-    var privacy by remember { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf<FamiliaPage?>(null) }
+    page?.let { shown ->
+        FamiliaPageScreen(shown, { page = it }) { AppLook(state.themeMode, state.accent, state::changeTheme, state::changeAccent) }
+        return
+    }
     var cleaning by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(CalColors.Background).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -54,29 +64,17 @@ import com.zirakusa.calendario.ui.theme.CalColors
         Caption(stringResource(R.string.notifications))
         Group { SwitchItem(stringResource(R.string.reminders), stringResource(R.string.reminders_hint), state.reminders, onChange = state::changeReminders) }
         Group { Item(stringResource(R.string.delete_expired), null, onClick = { cleaning = true }) }
-        Group {
-            val status = when {
-                !McpMode.remote -> stringResource(R.string.mcp_status_off)
-                McpMode.state == RelayLink.State.ONLINE -> stringResource(R.string.mcp_online)
-                McpMode.state == RelayLink.State.CONNECTING -> stringResource(R.string.mcp_connecting)
-                else -> stringResource(R.string.mcp_offline)
-            }
-            Item(stringResource(R.string.mcp_title), "$status · ${stringResource(R.string.mcp_settings_hint)}", onClick = openArka)
+        val status = when {
+            !McpMode.remote -> stringResource(R.string.mcp_status_off)
+            McpMode.state == RelayLink.State.ONLINE -> stringResource(R.string.mcp_online)
+            McpMode.state == RelayLink.State.CONNECTING -> stringResource(R.string.mcp_connecting)
+            else -> stringResource(R.string.mcp_offline)
         }
-        IconCard(CalColors.Card, CalColors.Text, CalColors.Muted, CalColors.Accent)
-        ThemeCard(state.themeMode, state.accent, state::changeTheme, state::changeAccent)
-        Caption(stringResource(R.string.about))
-        Group {
-            Item(stringResource(R.string.privacy), null) { privacy = true }
-            Divider()
-            Item(stringResource(R.string.version_title), BuildConfig.VERSION_NAME, onClick = null)
-        }
+        FamiliaSettingsRows({ page = it }, FamiliaMcp(McpMode.remote, status, openArka))
         Text("", Modifier.padding(bottom = 16.dp))
     }
     val deleted = stringResource(R.string.deleted_expired)
     if (cleaning) AlertDialog({ cleaning = false }, title = { Text(stringResource(R.string.delete_expired)) }, text = { Text(stringResource(R.string.delete_expired_text)) },
         confirmButton = { TextButton({ cleaning = false; toast(deleted.format(state.deleteExpired())) }) { Text(stringResource(R.string.delete), color = CalColors.Danger) } },
         dismissButton = { TextButton({ cleaning = false }) { Text(stringResource(R.string.cancel), color = CalColors.Text) } })
-    if (privacy) AlertDialog({ privacy = false }, confirmButton = { TextButton({ privacy = false }) { Text(stringResource(R.string.done), color = CalColors.AccentText) } },
-        title = { Text(stringResource(R.string.privacy)) }, text = { Text(stringResource(R.string.privacy_text)) })
 }
