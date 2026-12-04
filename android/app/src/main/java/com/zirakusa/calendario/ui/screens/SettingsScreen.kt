@@ -1,6 +1,7 @@
 package com.zirakusa.calendario.ui.screens
 
 import androidx.compose.foundation.background
+import com.zirakusa.familia.hub.HubIpc
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,8 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zirakusa.calendario.R
 import com.zirakusa.calendario.data.FirstDay
-import com.zirakusa.calendario.mcp.McpMode
-import com.zirakusa.calendario.mcp.RelayLink
 import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.Page
 import com.zirakusa.calendario.ui.theme.CalColors
@@ -64,13 +63,8 @@ import com.zirakusa.familia.ui.FamiliaMcp
         Caption(stringResource(R.string.notifications))
         Group { SwitchItem(stringResource(R.string.reminders), stringResource(R.string.reminders_hint), state.reminders, onChange = state::changeReminders) }
         Group { Item(stringResource(R.string.delete_expired), null, onClick = { cleaning = true }) }
-        val status = when {
-            !McpMode.remote -> stringResource(R.string.mcp_status_off)
-            McpMode.state == RelayLink.State.ONLINE -> stringResource(R.string.mcp_online)
-            McpMode.state == RelayLink.State.CONNECTING -> stringResource(R.string.mcp_connecting)
-            else -> stringResource(R.string.mcp_offline)
-        }
-        FamiliaSettingsRows({ page = it }, FamiliaMcp(McpMode.remote, status, openArka))
+        val status = stringResource(if (HubIpc.enabled) com.zirakusa.familia.R.string.familia_hub_status_on else R.string.mcp_status_off)
+        FamiliaSettingsRows({ page = it }, FamiliaMcp(HubIpc.enabled, status, ipc = true) { page = FamiliaPage.HUB })
         Text("", Modifier.padding(bottom = 16.dp))
     }
     val deleted = stringResource(R.string.deleted_expired)

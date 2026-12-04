@@ -8,10 +8,9 @@
 - Reglas puras (repeticiones, días que cubre un evento, cuadrícula del mes, semanas, feriados de Ecuador, recordatorios,
   búsqueda) en `data/`, sin Android y con pruebas. Las pantallas solo pintan y avisan.
 - Todo evento pasa por `EventStore` y, tras cada cambio, por `Reminders.sync` (también desde MCP).
-- Privacidad: eventos y ajustes viven solo en el teléfono (fuera de copias). Nada sale salvo por el Modo MCP que el
-  usuario active; internet es solo para eso.
+- Privacidad: eventos y ajustes viven solo en el teléfono (fuera de copias). Nada sale salvo a Arka por IPC firmado (`familia` › hub, `FAMILIA.md` §3) con el interruptor que la persona enciende; sin permiso de internet.
 - Cada herramienta MCP nueva lleva su prueba en `McpTest`: lista de herramientas, llamada correcta, argumentos malos y
-  «no encontrado». Las que cambian algo exigen token de lectura y escritura (`READ_ONLY` si no).
+  «no encontrado». Las que cambian algo exigen acceso de escritura (`READ_ONLY` si no).
 - Prohibido: `eval`, motores de scripts, SQL concatenado.
 - Firma: la de depuración del entorno, igual que Stone, Luma, Calculadora, Notas, Filem, Nivel, Reloj y Gateway Hub.
 - Cada función nueva llega con **su herramienta MCP y su intención en Arka** (o el motivo de no tenerla), y se anota en el mapa: `laucher-mcp/MCP-MAPA.md` (`FAMILIA.md` §13; `python3 tools/mcp_map.py`).

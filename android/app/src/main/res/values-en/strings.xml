@@ -97,9 +97,6 @@
     <string name="week_numbers">Show week numbers</string>
     <string name="year">Year</string>
     <string name="privacy_text">Calendario has no ads or analytics. Your events and important days are kept only on this phone, out of cloud backups. Holidays are worked out on the phone. Only if you turn on MCP Mode can the AI you connect with a token read your events and, with a read-and-write token, create or delete them through the relay.</string>
-    <string name="mcp_online">Connected to the internet</string>
-    <string name="mcp_connecting">Connecting…</string>
-    <string name="mcp_offline">Offline</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
     <string name="mcp_status_off">Off</string>
     <plurals name="days_left">
