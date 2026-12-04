@@ -118,10 +118,10 @@ class ScreenshotsTest {
         state.page = Page.SETTINGS
         compose.onNodeWithText("Mostrar los números de la semana").performClick()
         compose.onNodeWithText("Domingo").performClick()
-        compose.onNodeWithText("Modo MCP").assertExists()
+        compose.onNodeWithText("Conexión IPC con Gateway Hub").assertExists()
         shot("settings")
         // The family's settings from Stone (module familia).
-        listOf("Pantalla inmersiva", "Idioma", "Modo MCP", "Opiniones y sugerencias", "Sobre Calendario").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
+        listOf("Pantalla inmersiva", "Idioma", "Conexión IPC con Gateway Hub", "Opiniones y sugerencias", "Sobre Calendario").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
         compose.onNodeWithText("Temas y personalización").performScrollTo().performClick()
         compose.onNodeWithText("Restablecer personalización").performScrollTo().assertExists()
         compose.onNodeWithContentDescription("Atrás").performScrollTo().performClick()

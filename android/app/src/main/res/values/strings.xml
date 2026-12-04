@@ -97,9 +97,6 @@
     <string name="week_numbers">Mostrar los números de la semana</string>
     <string name="year">Año</string>
     <string name="privacy_text">Calendario no tiene anuncios ni estadísticas. Tus eventos y días importantes se guardan solo en este teléfono, fuera de las copias en la nube. Los feriados se calculan en el teléfono. Solo si activas el Modo MCP, la IA que conectes con un token puede leer tus eventos y, si el token es de lectura y escritura, crearlos o eliminarlos a través del relay.</string>
-    <string name="mcp_online">Conectado a internet</string>
-    <string name="mcp_connecting">Conectando…</string>
-    <string name="mcp_offline">Sin conexión</string>
     <string name="hub_link_permission">Vincular con Gateway Hub</string>
     <string name="mcp_status_off">Apagado</string>
     <plurals name="days_left">

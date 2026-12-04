@@ -17,13 +17,13 @@ Reloj: tu IA (Claude, ChatGPT…) puede **leer y crear tus eventos** por MCP.
 - **Feriados de Ecuador** en el calendario (se pueden ocultar).
 - **Recordatorios** como notificación a la hora exacta, también tras reiniciar.
 - **Ajustes:** primer día de la semana, números de semana, fiestas nacionales, recordatorios, borrar eventos caducados,
-  **Modo MCP**, Temas (Sistema, Claro, Oscuro, Negro y color de acento), privacidad y versión.
-- **Modo MCP:** `calendar_events`, `calendar_day`, `calendar_holidays` y, con token de lectura y escritura,
-  `calendar_event_create` y `calendar_event_delete`. Mismo relay y Gateway Hub (módulo `calendar_`) que las demás apps.
+  **Conexión IPC con Gateway Hub**, Temas (Sistema, Claro, Oscuro, Negro y color de acento), privacidad y versión.
+- **Herramientas para Arka (IPC firmado):** `calendar_events`, `calendar_day`, `calendar_holidays` y, con acceso de escritura,
+  `calendar_event_create` y `calendar_event_delete`. Mismo canal IPC con Gateway Hub (módulo `calendar_`) que las demás apps.
 - **Resumen para Inicio:** la tarjeta «Hoy en tu calendario» en la pantalla «Hoy» de Inicio.
-- Sin anuncios ni estadísticas; internet solo para el Modo MCP (apagado de fábrica).
+- Sin anuncios ni estadísticas; sin permiso de internet.
 
-APK: [`android/Calendario-0.3.0.apk`](android/Calendario-0.3.0.apk) (`com.zirakusa.calendario`, firmado como Stone y
+APK: [`android/Calendario-0.8.0.apk`](android/Calendario-0.8.0.apk) (`com.zirakusa.calendario`, firmado como Stone y
 Gateway Hub).
 
 ## Compilar y probar
