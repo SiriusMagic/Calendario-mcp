@@ -14,7 +14,14 @@ import com.zirakusa.calendario.data.Holidays
 import com.zirakusa.calendario.data.Occurrence
 import com.zirakusa.calendario.data.Settings
 import com.zirakusa.calendario.data.SharedValues
+import com.zirakusa.reloj.data.AlarmStore
+import com.zirakusa.reloj.data.Holidays as ClockHolidays
+import com.zirakusa.reloj.data.Schedule
+import com.zirakusa.reloj.data.Settings as ClockSettings
+import com.zirakusa.reloj.data.SharedValues as ClockValues
 import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.util.Locale
 
 /** The lines of «Hoy» for the family summary: the holiday, then each event («09:00 Reunión», «Todo el día · Viaje»). Pure. */
 object SummaryLines {
@@ -41,10 +48,25 @@ class SummaryProvider : ContentProvider() {
         val today = LocalDate.now()
         val holiday = Holidays.between(Settings(values).holidays, today, today).firstOrNull()?.second?.let { context.getString(holidayName(it)) }
         val h24 = DateFormat.is24HourFormat(context)
-        val lines = SummaryLines.today(Calendar.on(EventStore(values).list(), today), today, holiday, context.getString(R.string.all_day),
-            context.getString(R.string.no_title)) { h, m ->
+        val locale: Locale = context.resources.configuration.locales[0]
+        val timeStr: (Int, Int) -> String = { h, m ->
             if (h24) "%02d:%02d".format(h, m) else "%d:%02d %s".format((h % 12).let { if (it == 0) 12 else it }, m, context.getString(if (h < 12) R.string.am else R.string.pm))
         }
+        val calLines = SummaryLines.today(Calendar.on(EventStore(values).list(), today), today, holiday, context.getString(R.string.all_day),
+            context.getString(R.string.no_title), timeStr)
+
+        // Next alarm line from Reloj
+        val clockValues = ClockValues(context)
+        val clockSettings = ClockSettings(clockValues)
+        val now = ZonedDateTime.now()
+        val holidayFn: (LocalDate) -> Boolean = if (clockSettings.skipHolidays) ClockHolidays::isEcuador else { _ -> false }
+        val alarmLine = Schedule.soonest(AlarmStore(clockValues).list(), now, holidayFn)?.let { (a, at) ->
+            val day = if (at.toLocalDate() == now.toLocalDate()) "" else java.time.format.DateTimeFormatter.ofPattern("EEE ", locale).format(at).replace(".", "") + " "
+            val t = if (h24) "%02d:%02d".format(at.hour, at.minute) else "%d:%02d %s".format(com.zirakusa.reloj.data.Format.hour12(at.hour), at.minute, context.getString(if (at.hour < 12) R.string.am else R.string.pm))
+            context.getString(R.string.summary_next_alarm, "$day$t") + if (a.label.isBlank()) "" else " · ${a.label}"
+        }
+
+        val lines = (calLines + listOfNotNull(alarmLine)).take(SummaryLines.MAX)
         return Bundle().apply {
             putString("title", context.getString(R.string.summary_title))
             putStringArrayList("lines", ArrayList(lines))

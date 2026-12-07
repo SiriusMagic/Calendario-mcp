@@ -121,11 +121,11 @@ class ScreenshotsTest {
         compose.onNodeWithText("Conexión IPC con Gateway Hub").assertExists()
         shot("settings")
         // The family's settings from Stone (module familia).
-        listOf("Pantalla inmersiva", "Idioma", "Conexión IPC con Gateway Hub", "Opiniones y sugerencias", "Sobre Calendario").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
+        listOf("Pantalla inmersiva", "Idioma", "Conexión IPC con Gateway Hub", "Opiniones y sugerencias", "Sobre Tiempo").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
         compose.onNodeWithText("Temas y personalización").performScrollTo().performClick()
         compose.onNodeWithText("Restablecer personalización").performScrollTo().assertExists()
         compose.onNodeWithContentDescription("Atrás").performScrollTo().performClick()
-        compose.onNodeWithText("Sobre Calendario").performScrollTo().assertExists()
+        compose.onNodeWithText("Sobre Tiempo").performScrollTo().assertExists()
         shot("mcp")
         state.page = Page.MAIN
         state.changeTheme(ThemeMode.LIGHT); state.changeAccent(Accent.AZUL)

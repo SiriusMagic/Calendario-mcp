@@ -1,17 +1,29 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- «Recordatorio»: a notification at the exact minute, also in Doze and after a restart. -->
+    <!-- Reminders (Calendario) and alarms (Reloj): ring at the exact minute, also in Doze and after a restart. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Alarms ring over the lock screen. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- «Redireccionar a Hub»: only apps signed with the same key (Gateway Hub) get this permission. -->
     <permission android:name="com.zirakusa.gatewayhub.permission.LINK" android:protectionLevel="signature"
         android:label="@string/hub_link_permission" />
     <!-- The family summary («Hoy» in Inicio): only apps signed with the same key may read it. -->
     <permission android:name="com.zirakusa.family.permission.SUMMARY" android:protectionLevel="signature"
         android:label="@string/summary_permission" />
-    <!-- «Ir al Hub» opens the Gateway Hub app, when it is installed. -->
-    <queries><package android:name="com.zirakusa.gatewayhub" /></queries>
+    <queries>
+        <package android:name="com.zirakusa.gatewayhub" />
+        <package android:name="com.zirakusa.filem" />
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+            <data android:mimeType="audio/*" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -24,15 +36,43 @@
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
-            <!-- Gateway Hub's scanner finds the calendar (module calendar_) and its link channel. Being found turns nothing on. -->
+            <!-- Gateway Hub's scanner finds both modules (calendar_ and clock_) and their shared link channel. -->
             <intent-filter>
                 <action android:name="com.zirakusa.gatewayhub.action.APP" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <meta-data android:name="com.zirakusa.gatewayhub.module" android:value="calendar_" />
+            <meta-data android:name="com.zirakusa.gatewayhub.module" android:value="calendar_,clock_" />
             <meta-data android:name="com.zirakusa.gatewayhub.link" android:value="${applicationId}.hublink" />
             <meta-data android:name="com.zirakusa.family.summary" android:value="${applicationId}.summary" />
         </activity>
+        <!-- Android's standard «poner alarma / temporizador» (assistants, other apps; FAMILIA.md §10). -->
+        <activity-alias android:name=".SetAlarm" android:targetActivity=".MainActivity" android:exported="true"
+            android:permission="com.android.alarm.permission.SET_ALARM">
+            <intent-filter>
+                <action android:name="android.intent.action.SET_ALARM" />
+                <action android:name="android.intent.action.SET_TIMER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".ShowAlarms" android:targetActivity=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SHOW_ALARMS" />
+                <action android:name="android.intent.action.SHOW_TIMERS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity android:name="com.zirakusa.reloj.RingActivity" android:exported="false" android:launchMode="singleInstance"
+            android:excludeFromRecents="true" android:taskAffinity="" />
+        <receiver android:name="com.zirakusa.reloj.AlarmReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service android:name="com.zirakusa.reloj.RingService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <!-- The launcher icon the user picks in Ajustes (one alias enabled at a time). Never rename an alias: Android keeps
              the enabled state by name, and a renamed one could leave the app without an icon after an update. -->
         <activity-alias android:name=".Home" android:targetActivity=".MainActivity" android:exported="true"
