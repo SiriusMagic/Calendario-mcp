@@ -1,3 +1,14 @@
+# Tiempo 1.0.0: fusión de Calendario + Reloj
+
+- **Nueva app unificada «Tiempo»** (`com.zirakusa.tiempo`): dos pestañas en la barra inferior, Calendario y Reloj,
+  en una sola instalación.
+- **Reloj completo integrado:** alarmas, temporizador, cronómetro y reloj mundial. Los intents del sistema
+  (`SET_ALARM`, `SHOW_ALARMS`) abren directamente la pestaña Reloj.
+- **Resumen para Inicio ampliado:** muestra los eventos del día y, al final, la próxima alarma activa.
+- **Dos módulos MCP:** Gateway Hub ve `calendar_` y `clock_` desde la misma app; cada módulo responde solo
+  a su token.
+- Se instala junto a Calendario y Reloj originales sin conflicto (applicationId distinto).
+
 # Calendario 0.8.0: conexión IPC con Gateway Hub
 
 - **Sin Modo MCP, relay ni tokens:** las herramientas de Calendario solo llegan a **Arka (Gateway Hub)** por IPC nativo de
