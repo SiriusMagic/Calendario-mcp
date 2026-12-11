@@ -3,7 +3,7 @@
 Calendario para Android en negro con acento rojo. Parte de la familia de Stone, Luma, Calculadora, Notas, Filem, Nivel y
 Reloj: tu IA (Claude, ChatGPT…) puede **leer y crear tus eventos** por MCP.
 
-## Estado (0.3.0)
+## Estado (0.8.0)
 
 - **Vistas:** Año, Mes, Semana y Agenda (botón del calendario arriba). Deslizar cambia de mes, semana o año; «Hoy»
   vuelve a hoy y «+» crea un evento.
