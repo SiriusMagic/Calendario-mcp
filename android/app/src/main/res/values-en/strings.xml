@@ -117,4 +117,9 @@
     <string name="icon_pixel">Pixel</string>
     <string name="icon_hint">Changes the home-screen icon. Some launchers take a few seconds to show it.</string>
     <string name="mcp_no_arka">Install Arka to turn MCP mode on.</string>
+    <string name="no_important_hint">Birthdays and anniversaries, with the days left. They repeat every year.</string>
+    <string name="add_important">Add important day</string>
+    <string name="search_empty_title">Search your events</string>
+    <string name="search_empty_hint">Type a word from the title, the place or the note below.</string>
+    <string name="end_before_start">The end is before the start: saving will adjust it.</string>
 </resources>

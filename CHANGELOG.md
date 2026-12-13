@@ -1,3 +1,9 @@
+## Sin publicar
+
+- **Días importantes vacío:** dice qué va ahí y trae el botón «Añadir día importante».
+- **Buscar sin escribir:** explica qué se puede buscar en vez de una página en blanco.
+- **Editor:** si el fin queda antes del inicio, lo dice justo debajo de «Fin» (al guardar se ajusta como antes).
+
 # Calendario 0.8.0: conexión IPC con Gateway Hub
 
 - **Sin Modo MCP, relay ni tokens:** las herramientas de Calendario solo llegan a **Arka (Gateway Hub)** por IPC nativo de

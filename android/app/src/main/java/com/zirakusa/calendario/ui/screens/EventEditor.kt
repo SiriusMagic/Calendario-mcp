@@ -41,6 +41,7 @@ import com.zirakusa.calendario.data.Kind
 import com.zirakusa.calendario.data.Recur
 import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.theme.CalColors
+import com.zirakusa.familia.ui.FamiliaFieldError
 import java.time.LocalDateTime
 
 /** «Nuevo» / «Editar»: Evento or Día importante, title, all day, start and end, Repetición, Recordatorio, place and notes. */
@@ -74,6 +75,8 @@ import java.time.LocalDateTime
                 if (!important) {
                     Divider()
                     Item(stringResource(R.string.end), shown(e.end), expand = true) { toggle("end") }
+                    FamiliaFieldError(if (e.endsBeforeStart) stringResource(R.string.end_before_start) else null,
+                        Modifier.padding(start = 16.dp, end = 20.dp, bottom = 12.dp))
                     if (open == "end") DateTimeWheels(e.end, !e.allDay, state.h24) { t -> state.change { it.copy(end = t) } }
                 }
             }

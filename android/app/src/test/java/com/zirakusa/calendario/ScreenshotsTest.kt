@@ -104,6 +104,7 @@ class ScreenshotsTest {
         shot("important")
 
         state.page = Page.SEARCH
+        compose.onNodeWithText("Busca tus eventos").assertExists()   // nothing typed yet: says what can be searched
         compose.onNodeWithText("Buscar").performTextInput("medica")
         compose.onNodeWithText("Cita médica").assertExists()
         shot("search")

@@ -28,6 +28,8 @@ data class Event(
     val reminder: Int = 10, val location: String = "", val notes: String = "",
 ) {
     val firstDay: LocalDate get() = start.toLocalDate()
+    /** The end comes before the start: the editor marks «Fin» and saving moves it (see CalState.saveDraft). */
+    val endsBeforeStart: Boolean get() = end.isBefore(start)
     /** Days it covers each time it happens, minus one (0 = a single day). */
     val extraDays: Long get() {
         val last = if (allDay) end.toLocalDate() else end.minusNanos(1).toLocalDate()
