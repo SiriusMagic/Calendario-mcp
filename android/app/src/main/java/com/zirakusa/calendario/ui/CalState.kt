@@ -96,7 +96,7 @@ class CalState(values: KeyValues, private val today: () -> LocalDate = LocalDate
     fun closeEditor() { draft = null; page = if (returnToImportant) Page.IMPORTANT else Page.MAIN; returnToImportant = false }
     fun saveDraft(): Event? {
         val d = draft ?: return null
-        val fixed = if (d.end.isBefore(d.start)) d.copy(end = if (d.allDay) d.start else d.start.plusHours(1)) else d
+        val fixed = if (d.endsBeforeStart) d.copy(end = if (d.allDay) d.start else d.start.plusHours(1)) else d
         val saved = store.save(fixed.copy(title = fixed.title.trim()))
         if (d.kind != Kind.IMPORTANT) selected = saved.firstDay
         closeEditor(); changed()

@@ -123,4 +123,12 @@ class CalendarMathTest {
         assertTrue(SummaryLines.today(emptyList(), day, null, "", "") { _, _ -> "" }.isEmpty())
         assertEquals(SummaryLines.MAX, SummaryLines.today(List(9) { Calendar.on(events, day).first() }, day, null, "a", "b") { _, _ -> "" }.size)
     }
+
+    /** «Fin» before «Inicio» is marked under the field; saving still moves the end after the start, as before. */
+    @Test fun anEndBeforeTheStartIsMarked() {
+        assertFalse(Event(start = t(11, 21, 10), end = t(11, 21, 11)).endsBeforeStart)
+        assertFalse(Event(start = t(11, 21, 10), end = t(11, 21, 10)).endsBeforeStart)
+        assertTrue(Event(start = t(11, 21, 10), end = t(11, 21, 9, 55)).endsBeforeStart)
+        assertTrue(Event(allDay = true, start = t(11, 21, 0), end = t(11, 20, 0)).endsBeforeStart)
+    }
 }

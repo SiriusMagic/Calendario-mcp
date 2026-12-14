@@ -119,4 +119,9 @@
     <string name="icon_pixel">Píxel</string>
     <string name="icon_hint">Cambia el icono de la pantalla de inicio. Algunos lanzadores tardan unos segundos en mostrarlo.</string>
     <string name="mcp_no_arka">Instala Arka para activar el Modo MCP.</string>
+    <string name="no_important_hint">Cumpleaños y aniversarios, con los días que faltan. Se repiten cada año.</string>
+    <string name="add_important">Añadir día importante</string>
+    <string name="search_empty_title">Busca tus eventos</string>
+    <string name="search_empty_hint">Escribe abajo una palabra del título, el lugar o el comentario.</string>
+    <string name="end_before_start">El fin es antes del inicio: al guardar se ajustará.</string>
 </resources>

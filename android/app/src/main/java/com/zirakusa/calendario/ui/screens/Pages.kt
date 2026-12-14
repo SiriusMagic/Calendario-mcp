@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import com.zirakusa.calendario.data.Kind
 import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.Page
 import com.zirakusa.calendario.ui.theme.CalColors
+import com.zirakusa.familia.ui.FamiliaEmptyState
 
 /** A plain page: back button and title, then the content. */
 @Composable fun PageTop(title: String, onBack: () -> Unit) = Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -58,8 +60,10 @@ import com.zirakusa.calendario.ui.theme.CalColors
     Column(Modifier.fillMaxSize()) {
         PageTop(stringResource(R.string.important_days)) { state.page = Page.MAIN }
         val list = state.important.map { it to Calendar.daysUntil(it, state.now) }.sortedBy { it.second ?: Long.MAX_VALUE }
-        if (list.isEmpty()) Empty(stringResource(R.string.no_important), Modifier.padding(top = 160.dp))
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        // Empty: what goes here and the same «Añadir» as the + below (it also comes back here after saving).
+        if (list.isEmpty()) FamiliaEmptyState(Icons.Outlined.Cake, stringResource(R.string.no_important), stringResource(R.string.no_important_hint),
+            Modifier.padding(bottom = 96.dp), stringResource(R.string.add_important)) { state.returnToImportant = true; state.newEvent(Kind.IMPORTANT) }
+        else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             items(list, key = { it.first.id }) { (e, days) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(CalColors.Card)
                     .clickable { state.returnToImportant = true; state.edit(e) }.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -81,7 +85,10 @@ import com.zirakusa.calendario.ui.theme.CalColors
     var query by rememberSaveable { mutableStateOf("") }
     val l = locale()
     val found = remember(query, state.events) { Calendar.search(state.events, query) }
-    LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp)) {
+    // Nothing typed yet: say what can be searched instead of a blank page.
+    if (query.isBlank()) FamiliaEmptyState(Icons.Outlined.Search, stringResource(R.string.search_empty_title), stringResource(R.string.search_empty_hint),
+        Modifier.weight(1f))
+    else LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp)) {
         if (query.isNotBlank() && found.isEmpty()) item { Empty(stringResource(R.string.no_results)) }
         items(found, key = { it.id }) { e ->
             Column(Modifier.fillMaxWidth().clickable { state.select(e.firstDay); state.edit(e) }.padding(vertical = 12.dp)) {
