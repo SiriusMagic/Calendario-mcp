@@ -37,12 +37,13 @@ import com.zirakusa.familia.ui.FamiliaMcp
  * «Ajustes»: the app's own options, then the family's settings from Stone (module `familia`): Temas y personalización,
  * Pantalla inmersiva, Idioma, Modo MCP (opens Arka), Opiniones y sugerencias and Sobre Calendario.
  */
-@Composable fun SettingsScreen(state: CalState, toast: (String) -> Unit, openArka: () -> Unit = {}) {
+@Composable fun SettingsScreen(state: CalState, toast: (String) -> Unit, openArka: () -> Unit = {}, more: SettingsActions = SettingsActions()) {
     var page by rememberSaveable { mutableStateOf<FamiliaPage?>(null) }
     page?.let { shown ->
         FamiliaPageScreen(shown, { page = it }) { AppLook(state.themeMode, state.accent, state::changeTheme, state::changeAccent) }
         return
     }
+    if (state.zonePicker != null) return ZonePicker(state)
     var cleaning by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(CalColors.Background).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -56,13 +57,25 @@ import com.zirakusa.familia.ui.FamiliaMcp
             }
             Divider()
             SwitchItem(stringResource(R.string.week_numbers), null, state.weekNumbers, onChange = state::changeWeekNumbers)
+            Divider()
+            AltCalendarRows(state)
+            Divider()
+            HomeZoneRows(state)
         }
+        Caption(stringResource(R.string.calendars))
+        CalendarsRows(state, more.onPhone)
         Caption(stringResource(R.string.region))
         Group { SwitchItem(stringResource(R.string.holidays), stringResource(if (state.holidays) R.string.ecuador else R.string.none), state.holidays,
             onChange = state::changeHolidays) }
         Caption(stringResource(R.string.notifications))
         Group { SwitchItem(stringResource(R.string.reminders), stringResource(R.string.reminders_hint), state.reminders, onChange = state::changeReminders) }
         Group { Item(stringResource(R.string.delete_expired), null, onClick = { cleaning = true }) }
+        Caption(stringResource(R.string.backup))
+        Group {
+            Item(stringResource(R.string.export_ics), stringResource(R.string.export_ics_hint), onClick = more.exportIcs)
+            Divider()
+            Item(stringResource(R.string.import_ics), null, onClick = more.importIcs)
+        }
         val status = stringResource(if (HubIpc.enabled) com.zirakusa.familia.R.string.familia_hub_status_on else R.string.mcp_status_off)
         FamiliaSettingsRows({ page = it }, FamiliaMcp(HubIpc.enabled, status, ipc = true) { page = FamiliaPage.HUB })
         Text("", Modifier.padding(bottom = 16.dp))

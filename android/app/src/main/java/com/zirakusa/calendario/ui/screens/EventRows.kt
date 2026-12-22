@@ -36,20 +36,25 @@ import com.zirakusa.calendario.R
 import com.zirakusa.calendario.data.Holiday
 import com.zirakusa.calendario.data.Kind
 import com.zirakusa.calendario.data.Occurrence
+import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.theme.CalColors
 import java.time.LocalDate
 
-/** The colour bar of each kind: events in the accent, «Días importantes» violet, holidays amber. */
+/** «Días importantes» violet and holidays amber by default (each calendar's colour can be changed in «Calendarios a mostrar»). */
 val Violet = Color(0xFFC77DFF)
 val Amber = Color(0xFFF2B36B)
-fun barColor(o: Occurrence) = if (o.event.kind == Kind.IMPORTANT) Violet else CalColors.Accent
+/** The colour of an occurrence: its own, else its calendar's. */
+fun barColor(state: CalState, o: Occurrence) = Color(state.colorOf(o.event))
 
-/** One event: the coloured bar, its title and when (or that it is a «Día importante»). */
-@Composable fun EventRow(o: Occurrence, h24: Boolean, day: LocalDate = o.day, onClick: () -> Unit) =
-    Line(barColor(o), eventTitle(o.event), if (o.event.kind == Kind.IMPORTANT) stringResource(R.string.important_day) else spanText(o, h24, day),
-        if (o.event.kind == Kind.IMPORTANT) Icons.Outlined.Cake else Icons.Outlined.Schedule, onClick)
+/** One event: the coloured bar, its title and when (or that it is a «Día importante»); «día 2 de 3» on long ones; its place. */
+@Composable fun EventRow(o: Occurrence, h24: Boolean, color: Color, day: LocalDate = o.day, onClick: () -> Unit) {
+    val part = o.dayOf(day)?.let { (n, total) -> " · " + stringResource(R.string.day_of, n, total) } ?: ""
+    val sub = (if (o.event.kind == Kind.IMPORTANT) stringResource(R.string.important_day) else spanText(o, h24, day)) + part +
+        if (o.event.location.isNotBlank()) " · ${o.event.location}" else ""
+    Line(color, eventTitle(o.event), sub, if (o.event.kind == Kind.IMPORTANT) Icons.Outlined.Cake else Icons.Outlined.Schedule, onClick)
+}
 
-@Composable fun HolidayRow(h: Holiday) = Line(Amber, holidayName(h), stringResource(R.string.holidays_ecuador), Icons.Outlined.Bookmark, null)
+@Composable fun HolidayRow(h: Holiday, color: Color = Amber) = Line(color, holidayName(h), stringResource(R.string.holidays_ecuador), Icons.Outlined.Bookmark, null)
 
 @Composable private fun Line(bar: Color, title: String, sub: String, icon: ImageVector, onClick: (() -> Unit)?) =
     Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp)) {
@@ -58,16 +63,17 @@ fun barColor(o: Occurrence) = if (o.event.kind == Kind.IMPORTANT) Violet else Ca
             Text(title, fontSize = 19.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, Modifier.size(16.dp), tint = CalColors.Muted)
-                Text(sub, Modifier.padding(start = 6.dp), color = CalColors.Muted, fontSize = 15.sp)
+                Text(sub, Modifier.padding(start = 6.dp), color = CalColors.Muted, fontSize = 15.sp, maxLines = 2)
             }
         }
     }
 
 /** A day's holiday and events, or «No hay eventos para mostrar» with the empty calendar picture. */
-@Composable fun DayList(holiday: Holiday?, items: List<Occurrence>, day: LocalDate, h24: Boolean, onOpen: (Occurrence) -> Unit) =
+@Composable fun DayList(state: CalState, day: LocalDate) =
     Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp)) {
-        holiday?.let { HolidayRow(it) }
-        items.forEach { o -> EventRow(o, h24, day) { onOpen(o) } }
+        val holiday = state.holidayOn(day); val items = state.on(day)
+        holiday?.let { HolidayRow(it, Color(state.calendarColor(com.zirakusa.calendario.data.Calendars.HOLIDAYS))) }
+        items.forEach { o -> EventRow(o, state.h24, barColor(state, o), day) { state.edit(o) } }
         if (holiday == null && items.isEmpty()) Empty(stringResource(R.string.no_events))
     }
 

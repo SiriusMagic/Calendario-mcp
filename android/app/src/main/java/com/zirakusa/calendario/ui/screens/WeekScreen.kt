@@ -19,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +44,7 @@ private const val HOUR = 64
             days.forEach { d -> Text(dayShort(d.dayOfWeek, l), Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 15.sp,
                 color = if (weekend(d.dayOfWeek)) CalColors.Muted else CalColors.Text) }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 4.dp)) { days.forEach { DayCell(it, state, false, Modifier.weight(1f), 60) } }
+        Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 4.dp)) { days.forEach { DayCell(it, state, null, Modifier.weight(1f), 60) } }
     }
     val occ = state.between(days.first(), days.last())
     HorizontalDivider(color = CalColors.Chip)
@@ -51,8 +52,8 @@ private const val HOUR = 64
         Text(stringResource(R.string.all_day), Modifier.width(48.dp).padding(4.dp), fontSize = 11.sp, color = CalColors.Muted, textAlign = TextAlign.Center)
         days.forEach { d ->
             Column(Modifier.weight(1f).padding(1.dp)) {
-                state.holidayOn(d)?.let { Chip(holidayName(it), Amber) {} }
-                occ.filter { it.event.allDay && it.covers(d) }.forEach { o -> Chip(eventTitle(o.event), barColor(o)) { state.edit(o.event) } }
+                state.holidayOn(d)?.let { Chip(holidayName(it), Color(state.calendarColor(com.zirakusa.calendario.data.Calendars.HOLIDAYS))) {} }
+                occ.filter { it.event.allDay && it.covers(d) }.forEach { o -> Chip(eventTitle(o.event), barColor(state, o)) { state.edit(o) } }
             }
         }
     }
@@ -76,7 +77,7 @@ private const val HOUR = 64
                         val top = (from.toSecondOfDay() / 3600f * HOUR).dp
                         val tall = ((to.toSecondOfDay() - from.toSecondOfDay()).coerceAtLeast(1800) / 3600f * HOUR).dp
                         Box(Modifier.offset(y = top).height(tall).fillMaxWidth().padding(1.dp).clip(RoundedCornerShape(6.dp))
-                            .background(barColor(o).copy(alpha = 0.35f)).clickable { state.edit(o.event) }.padding(3.dp)) {
+                            .background(barColor(state, o).copy(alpha = 0.35f)).clickable { state.edit(o) }.padding(3.dp)) {
                             Text(eventTitle(o.event), fontSize = 11.sp, overflow = TextOverflow.Ellipsis)
                         }
                     }

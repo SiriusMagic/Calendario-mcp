@@ -19,7 +19,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CalendarViewMonth
 import androidx.compose.material.icons.outlined.CalendarViewWeek
-import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DropdownMenu
@@ -45,26 +45,26 @@ import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.Page
 import com.zirakusa.calendario.ui.theme.CalColors
 
-/** The top: buscar, the view button (shows Año · Mes · Semana · Agenda) and ⋮ (Días importantes, Ir a, Ajustes). */
+/** The top: buscar, the view button (shows Año · Mes · Semana · Agenda) and ⋮ (Días importantes, Ir a, Calendarios, Ajustes). */
 @Composable fun Header(state: CalState) = Column(Modifier.fillMaxWidth().statusBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
         var menu by remember { mutableStateOf(false) }
         Row(Modifier.clip(CircleShape).background(CalColors.Card).border(1.dp, CalColors.Chip, CircleShape)) {
             Slot(Icons.Outlined.Search, stringResource(R.string.search)) { state.page = Page.SEARCH }
-            Slot(Icons.Outlined.CalendarMonth, stringResource(R.string.views)) { state.showViews = !state.showViews }
+            // The view button shows the view you are in.
+            Slot(views.first { it.first == state.view }.second, stringResource(R.string.views)) { state.showViews = !state.showViews }
             Box { Slot(Icons.Outlined.MoreVert, stringResource(R.string.more)) { menu = true }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text(stringResource(R.string.important_days)) }, { menu = false; state.page = Page.IMPORTANT })
                     DropdownMenuItem({ Text(stringResource(R.string.go_to)) }, { menu = false; state.goingTo = true })
+                    DropdownMenuItem({ Text(stringResource(R.string.calendars)) }, { menu = false; state.page = Page.CALENDARS })
                     DropdownMenuItem({ Text(stringResource(R.string.settings)) }, { menu = false; state.page = Page.SETTINGS })
                 }
             }
         }
     }
     if (state.showViews) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        listOf(Triple(View.YEAR, Icons.Outlined.CalendarViewMonth, R.string.view_year), Triple(View.MONTH, Icons.Outlined.CalendarMonth, R.string.view_month),
-            Triple(View.WEEK, Icons.Outlined.CalendarViewWeek, R.string.view_week), Triple(View.AGENDA, Icons.Outlined.EventNote, R.string.view_agenda))
-            .forEach { (v, icon, label) ->
+        views.forEach { (v, icon, label) ->
                 val on = state.view == v
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(CalColors.Card).clickable { state.changeView(v) }.padding(vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -74,6 +74,9 @@ import com.zirakusa.calendario.ui.theme.CalColors
             }
     }
 }
+
+private val views = listOf(Triple(View.YEAR, Icons.Outlined.CalendarViewMonth, R.string.view_year), Triple(View.MONTH, Icons.Outlined.CalendarMonth, R.string.view_month),
+    Triple(View.WEEK, Icons.Outlined.CalendarViewWeek, R.string.view_week), Triple(View.AGENDA, Icons.AutoMirrored.Outlined.EventNote, R.string.view_agenda))
 
 @Composable private fun Slot(icon: ImageVector, label: String, onClick: () -> Unit) =
     Box(Modifier.size(54.dp).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) { Icon(icon, label, tint = CalColors.Text) }

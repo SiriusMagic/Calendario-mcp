@@ -74,7 +74,7 @@ import java.time.YearMonth
     Column(Modifier.swipe(state::shiftWeek)) {
         WeekdayRow(state)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Calendar.week(state.selected, state.firstDay).forEach { d -> DayCell(d, state, state.on(d).isNotEmpty() || state.holidayOn(d) != null, Modifier.weight(1f)) }
+            Calendar.week(state.selected, state.firstDay).forEach { d -> DayCell(d, state, state.on(d).firstOrNull()?.let { barColor(state, it) } ?: state.holidayOn(d)?.let { Color(state.calendarColor(com.zirakusa.calendario.data.Calendars.HOLIDAYS)) }, Modifier.weight(1f)) }
         }
     }
     val from = state.selected; val to = from.plusDays(365)
@@ -89,8 +89,8 @@ import java.time.YearMonth
             item {
                 AgendaLine(day, i == 0 || items[i - 1].first != day, l, state.now) {
                     when (what) {
-                        is Holiday -> HolidayRow(what)
-                        is Occurrence -> EventRow(what, state.h24) { state.edit(what.event) }
+                        is Holiday -> HolidayRow(what, Color(state.calendarColor(com.zirakusa.calendario.data.Calendars.HOLIDAYS)))
+                        is Occurrence -> EventRow(what, state.h24, barColor(state, what)) { state.edit(what) }
                     }
                 }
             }

@@ -12,7 +12,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.zirakusa.calendario.data.View
+import androidx.compose.ui.res.stringResource
+import com.zirakusa.calendario.R
 import com.zirakusa.calendario.ui.screens.AgendaScreen
+import com.zirakusa.calendario.ui.screens.AiDeleteDialog
+import com.zirakusa.calendario.ui.screens.CalendarsScreen
+import com.zirakusa.calendario.ui.screens.EditorActions
+import com.zirakusa.calendario.ui.screens.QuickDialog
+import com.zirakusa.calendario.ui.screens.SettingsActions
 import com.zirakusa.calendario.ui.screens.BottomButtons
 import com.zirakusa.calendario.ui.screens.EventEditor
 import com.zirakusa.calendario.ui.screens.GoToDialog
@@ -31,15 +38,20 @@ class AppActions(
     val toast: (String) -> Unit = {},
     val copy: (String) -> Unit = {},
     val openArka: () -> Unit = {},
+    val editor: EditorActions = EditorActions(),
+    val settings: SettingsActions = SettingsActions(),
+    /** The person's answer to a deletion the AI asked for. */
+    val answerDelete: (Int, Boolean) -> Unit = { _, _ -> },
 )
 
 /** The whole app: the chosen view under the header with «Hoy» and «+», or a page over it. */
 @Composable fun CalendarApp(state: CalState, actions: AppActions = AppActions()) {
     when (state.page) {
-        Page.EDITOR -> return EventEditor(state, actions.saved)
+        Page.EDITOR -> return EventEditor(state, actions.saved, actions.editor)
         Page.SEARCH -> return SearchScreen(state)
         Page.IMPORTANT -> return ImportantScreen(state)
-        Page.SETTINGS -> return SettingsScreen(state, actions.toast, actions.openArka)
+        Page.SETTINGS -> return SettingsScreen(state, actions.toast, actions.openArka, actions.settings)
+        Page.CALENDARS -> return CalendarsScreen(state, actions.settings.onPhone)
         Page.MAIN -> Unit
     }
     Box(Modifier.fillMaxSize().background(CalColors.Background)) {
@@ -57,4 +69,11 @@ class AppActions(
         BottomButtons(Modifier.align(Alignment.BottomCenter), if (state.view == View.YEAR) null else state::goToday) { state.newEvent() }
     }
     if (state.goingTo) GoToDialog(state)
+    if (state.quickDay != null) QuickDialog(state)
+    state.pendingDeletes.firstOrNull()?.let { ask ->
+        val scope = stringResource(when (ask.scope) {
+            com.zirakusa.calendario.data.Scope.THIS -> R.string.scope_this; com.zirakusa.calendario.data.Scope.FOLLOWING -> R.string.scope_following
+            com.zirakusa.calendario.data.Scope.ALL -> R.string.scope_all })
+        AiDeleteDialog(ask, scope) { yes -> actions.answerDelete(ask.key, yes) }
+    }
 }

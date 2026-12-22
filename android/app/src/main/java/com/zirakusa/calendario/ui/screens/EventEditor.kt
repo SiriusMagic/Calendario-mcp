@@ -38,32 +38,40 @@ import androidx.compose.ui.unit.sp
 import com.zirakusa.calendario.R
 import com.zirakusa.calendario.data.Event
 import com.zirakusa.calendario.data.Kind
-import com.zirakusa.calendario.data.Recur
 import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.theme.CalColors
 import com.zirakusa.familia.ui.FamiliaFieldError
 import java.time.LocalDateTime
 
-/** «Nuevo» / «Editar»: Evento or Día importante, title, all day, start and end, Repetición, Recordatorio, place and notes. */
-@Composable fun EventEditor(state: CalState, onSaved: () -> Unit) {
+/**
+ * «Nuevo» / «Editar»: Evento or Día importante, title, all day, start and end, zone, Repetición and its end,
+ * Recordatorios (several) and their style, calendar, colour, place and notes. Saving or deleting a repeating event asks
+ * which times; an event of a read-only calendar is only shown.
+ */
+@Composable fun EventEditor(state: CalState, onSaved: () -> Unit, actions: EditorActions = EditorActions()) {
     val e = state.draft ?: return
+    if (state.zonePicker != null) return ZonePicker(state)
     val l = locale()
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val toggle = { key: String -> open = if (open == key) null else key }
     val important = e.kind == Kind.IMPORTANT
     val am = stringResource(R.string.am); val pm = stringResource(R.string.pm)
+    val readOnly = state.readOnly
     Column(Modifier.fillMaxSize().background(CalColors.Background).statusBarsPadding().padding(top = 16.dp)
         .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(CalColors.Sheet)) {
         Box(Modifier.fillMaxWidth().padding(16.dp)) {
             RoundButton(Icons.Outlined.Close, stringResource(R.string.cancel), Modifier.align(Alignment.CenterStart), 52.dp, onClick = state::closeEditor)
             Text(stringResource(if (e.id == 0L) R.string.new_title else R.string.edit_title), Modifier.align(Alignment.Center), fontSize = 21.sp)
-            RoundButton(Icons.Outlined.Check, stringResource(R.string.save), Modifier.align(Alignment.CenterEnd), 52.dp, on = true) { state.saveDraft(); onSaved() }
+            if (!readOnly) RoundButton(Icons.Outlined.Check, stringResource(R.string.save), Modifier.align(Alignment.CenterEnd), 52.dp, on = true) {
+                if (state.saveDraft() != null || state.draft == null) onSaved()
+            }
         }
-        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!e.isSystem) Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KindChip(stringResource(R.string.kind_event), !important, CalColors.Accent) { state.changeKind(Kind.EVENT) }
             KindChip(stringResource(R.string.important_days), important, Violet) { state.changeKind(Kind.IMPORTANT) }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (readOnly) Text(stringResource(R.string.read_only), Modifier.padding(horizontal = 8.dp), color = CalColors.Muted, fontSize = 15.sp)
             Group { Field(e.title, stringResource(if (important) R.string.important_name else R.string.my_event), Event.TITLE_MAX) { t -> state.change { it.copy(title = t) } } }
             Group {
                 if (!important) { SwitchItem(stringResource(R.string.all_day), null, e.allDay) { on -> state.change { it.copy(allDay = on, end = if (on) it.start else it.start.plusHours(1)) } }; Divider() }
@@ -78,29 +86,27 @@ import java.time.LocalDateTime
                     FamiliaFieldError(if (e.endsBeforeStart) stringResource(R.string.end_before_start) else null,
                         Modifier.padding(start = 16.dp, end = 20.dp, bottom = 12.dp))
                     if (open == "end") DateTimeWheels(e.end, !e.allDay, state.h24) { t -> state.change { it.copy(end = t) } }
+                    if (!e.allDay) { Divider(); Item(stringResource(R.string.zone), zoneLabel(e.zone), onClick = { state.zonePicker = com.zirakusa.calendario.ui.ZoneTarget.EVENT }) }
                 }
             }
-            Group {
-                Item(stringResource(R.string.repeat), stringResource(recurNames.getValue(e.recur)), expand = true) { toggle("repeat") }
-                if (open == "repeat") Recur.entries.forEach { r -> ChoiceRow(stringResource(recurNames.getValue(r)), e.recur == r) { state.change { it.copy(recur = r) }; open = null } }
-                Divider()
-                Item(stringResource(R.string.reminder), reminderText(e.reminder, e.allDay), expand = true) { toggle("reminder") }
-                if (open == "reminder") Event.REMINDERS.forEach { m ->
-                    ChoiceRow(reminderText(m, e.allDay), e.reminder == m) { state.change { it.copy(reminder = m) }; open = null }
-                }
-            }
+            Group { RepeatRows(state, e, open, toggle) { open = null } }
+            Group { ReminderRows(state, e, open, toggle, actions) }
+            Group { CalendarAndColorRows(state, e, open, toggle) }
             Group {
                 Field(e.location, stringResource(R.string.location), Event.TITLE_MAX) { t -> state.change { it.copy(location = t) } }
                 Divider()
                 Field(e.notes, stringResource(R.string.notes), Event.TEXT_MAX, single = false) { t -> state.change { it.copy(notes = t) } }
             }
-            if (e.id != 0L) TextButton({ state.delete(e.id) }, Modifier.align(Alignment.CenterHorizontally)) {
+            if (e.id != 0L && !readOnly) TextButton(state::requestDelete, Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(R.string.delete_event), color = CalColors.Danger, fontSize = 17.sp)
             }
             Box(Modifier.navigationBarsPadding().padding(bottom = 24.dp))
         }
     }
+    state.ask?.let { AskDialog(state, it) }
 }
+
+@Composable fun zoneLabel(zone: String?): String = zone?.let { zoneText(it) } ?: stringResource(R.string.zone_phone, zoneText(java.time.ZoneId.systemDefault().id))
 
 @Composable private fun KindChip(text: String, on: Boolean, color: Color, onClick: () -> Unit) =
     Row(Modifier.clip(CircleShape).background(CalColors.Card).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),

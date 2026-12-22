@@ -56,9 +56,54 @@ val recurNames = mapOf(Recur.NONE to R.string.recur_none, Recur.DAILY to R.strin
 @Composable fun reminderText(minutes: Int, allDay: Boolean): String = when {
     minutes < 0 -> stringResource(R.string.reminder_none)
     minutes == 0 -> stringResource(if (allDay) R.string.reminder_morning else R.string.reminder_at)
+    minutes == 10080 -> stringResource(R.string.reminder_week)
     minutes % 1440 == 0 -> pluralStringResource(R.plurals.reminder_days, minutes / 1440, minutes / 1440)
     minutes % 60 == 0 -> stringResource(R.string.reminder_hours, minutes / 60)
     else -> stringResource(R.string.reminder_minutes, minutes)
 }
 
 @Composable fun eventTitle(e: Event) = e.title.ifBlank { stringResource(R.string.no_title) }
+
+/** The small line under a day number («Otros calendarios»): the lunar festival, solar term, «Mes 8» on its first day or the day; the Islamic day. */
+@Composable fun altSubtitle(alt: com.zirakusa.calendario.data.AltCalendar, adjust: Int, day: LocalDate): String? = when (alt) {
+    com.zirakusa.calendario.data.AltCalendar.NONE -> null
+    com.zirakusa.calendario.data.AltCalendar.CHINESE -> com.zirakusa.calendario.data.Lunar.of(day)?.let { l ->
+        val festival = com.zirakusa.calendario.data.Lunar.festival(day)
+        val term = com.zirakusa.calendario.data.Lunar.solarTerm(day)
+        when {
+            festival != null -> androidx.compose.ui.res.stringArrayResource(R.array.lunar_festivals)[festival.ordinal]
+            term != null -> androidx.compose.ui.res.stringArrayResource(R.array.solar_terms)[term]
+            l.day == 1 -> lunarMonth(l)
+            else -> l.day.toString()
+        }
+    }
+    com.zirakusa.calendario.data.AltCalendar.ISLAMIC -> com.zirakusa.calendario.data.Hijri.of(day, adjust)?.let { h ->
+        if (h.day == 1) androidx.compose.ui.res.stringArrayResource(R.array.hijri_months)[h.month - 1] else h.day.toString()
+    }
+}
+
+@Composable fun lunarMonth(l: com.zirakusa.calendario.data.LunarDate) = stringResource(if (l.leap) R.string.lunar_month_leap else R.string.lunar_month, l.month)
+
+/** The full line under the month for the chosen day: «Luna: día 12 del Mes 10 · año del Caballo · Solsticio…», or the Islamic date. */
+@Composable fun altLine(alt: com.zirakusa.calendario.data.AltCalendar, adjust: Int, day: LocalDate): String? = when (alt) {
+    com.zirakusa.calendario.data.AltCalendar.NONE -> null
+    com.zirakusa.calendario.data.AltCalendar.CHINESE -> com.zirakusa.calendario.data.Lunar.of(day)?.let { l ->
+        val extra = listOfNotNull(com.zirakusa.calendario.data.Lunar.festival(day)?.let { androidx.compose.ui.res.stringArrayResource(R.array.lunar_festivals)[it.ordinal] },
+            com.zirakusa.calendario.data.Lunar.solarTerm(day)?.let { androidx.compose.ui.res.stringArrayResource(R.array.solar_terms)[it] })
+        (listOf(stringResource(R.string.lunar_line, l.day, lunarMonth(l), androidx.compose.ui.res.stringArrayResource(R.array.lunar_animals)[l.animal])) + extra).joinToString(" · ")
+    }
+    com.zirakusa.calendario.data.AltCalendar.ISLAMIC -> com.zirakusa.calendario.data.Hijri.of(day, adjust)?.let { h ->
+        stringResource(R.string.hijri_line, h.day, androidx.compose.ui.res.stringArrayResource(R.array.hijri_months)[h.month - 1], h.year)
+    }
+}
+
+/** «Hasta el 30 nov 2026», «Tras 5 veces», «Nunca». */
+@Composable fun repeatEndText(e: Event, l: Locale): String = when {
+    e.count != null -> pluralStringResource(R.plurals.end_count_value, e.count, e.count)
+    e.until != null -> stringResource(R.string.end_until_value, dayFull(e.until, l))
+    else -> stringResource(R.string.end_never)
+}
+
+/** «Madrid (GMT+1)» for a zone id, or the phone's. */
+fun zoneText(id: String, at: java.time.Instant = java.time.Instant.now()): String =
+    com.zirakusa.calendario.data.Zones.city(id) + " (" + com.zirakusa.calendario.data.Zones.offset(java.time.ZoneId.of(id), at) + ")"

@@ -75,7 +75,6 @@
     <string name="recur_monthly">Every month</string>
     <string name="recur_yearly">Every year</string>
     <string name="region">Region</string>
-    <string name="reminder">Reminder</string>
     <string name="reminder_at">At the time of the event</string>
     <string name="reminder_hours">%1$d h before</string>
     <string name="reminder_minutes">%1$d min before</string>
@@ -96,7 +95,7 @@
     <string name="views">Views</string>
     <string name="week_numbers">Show week numbers</string>
     <string name="year">Year</string>
-    <string name="privacy_text">Calendario has no ads or analytics. Your events and important days are kept only on this phone, out of cloud backups. Holidays are worked out on the phone. Only if you turn on MCP Mode can the AI you connect with a token read your events and, with a read-and-write token, create or delete them through the relay.</string>
+    <string name="privacy_text">Calendario has no ads, no analytics and no internet permission. Your events and important days are kept only on this phone, out of cloud backups. Holidays and the lunar and Islamic calendars are worked out on the phone. Only if you turn on “Phone calendars” and grant the calendar permission does Calendario read and write the calendars of the phone’s accounts (what Android syncs with those accounts depends on them). Exporting or importing .ics uses only the file you pick. Only if you turn on the IPC connection with Gateway Hub can Arka (signed by the same developer) read your events and create or change them; to delete, it always asks for your yes on the phone.</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
     <string name="mcp_status_off">Off</string>
     <plurals name="days_left">
@@ -122,4 +121,129 @@
     <string name="search_empty_title">Search your events</string>
     <string name="search_empty_hint">Type a word from the title, the place or the note below.</string>
     <string name="end_before_start">The end is before the start: saving will adjust it.</string>
+    <!-- 1.0.0 -->
+    <string name="channel_alarms">Event alarms</string>
+    <string name="channel_ai_deletes">Deletions the AI asks for</string>
+    <string name="snooze">Snooze 10 min</string>
+    <string name="stop">Stop</string>
+    <string name="slide_to_stop">Slide up to stop</string>
+    <string name="ai_delete_title">The AI asks to delete an event</string>
+    <string name="ai_delete_text">“%1$s” (%2$s). Nothing is deleted without your yes.</string>
+    <string name="ai_delete_dialog">Arka asked to delete “%1$s” (%2$s). Delete it?</string>
+    <string name="ai_delete_no">Don’t delete</string>
+    <string name="scope_this">only this one</string>
+    <string name="scope_following">this and following</string>
+    <string name="scope_all">all of them</string>
+    <string name="scope_this_button">Only this event</string>
+    <string name="scope_following_button">This and following</string>
+    <string name="scope_all_button">All events</string>
+    <string name="scope_save_title">This event repeats. What changes?</string>
+    <string name="scope_delete_title">This event repeats. What do you delete?</string>
+    <string name="delete_confirm">Delete this event?</string>
+    <string name="add_reminder">Add reminder</string>
+    <string name="remove_reminder">Remove reminder</string>
+    <string name="reminder_max">Up to 5 reminders per event.</string>
+    <string name="reminder_style">Reminder style</string>
+    <string name="style_banner">Notification</string>
+    <string name="style_alarm">Alarm</string>
+    <string name="alarm_hint">Full screen with sound, even with the phone locked.</string>
+    <string name="repeat_end">End of repetition</string>
+    <string name="end_never">Never</string>
+    <string name="end_until">Until a date</string>
+    <string name="end_count">After a number of times</string>
+    <string name="end_until_value">Until %1$s</string>
+    <plurals name="end_count_value">
+        <item quantity="one">After %1$d time</item>
+        <item quantity="other">After %1$d times</item>
+    </plurals>
+    <string name="fewer">Fewer</string>
+    <string name="more_times">More</string>
+    <string name="zone">Time zone</string>
+    <string name="zone_phone">The phone’s (%1$s)</string>
+    <string name="zone_search">Search city or region</string>
+    <string name="zone_none_found">No zone matches.</string>
+    <string name="color">Colour</string>
+    <string name="color_restore">Calendar colour</string>
+    <string name="color_n">Colour %1$d</string>
+    <string name="target_calendar">Calendar</string>
+    <string name="calendar_local_name">My events (this phone)</string>
+    <string name="read_only">It belongs to a read-only calendar: it can’t be edited or deleted.</string>
+    <string name="day_of">day %1$d of %2$d</string>
+    <string name="notifications_off">Calendario’s notifications are off: reminders won’t show.</string>
+    <string name="allow">Allow</string>
+    <string name="calendars">Calendars</string>
+    <string name="calendars_shown">Calendars to show</string>
+    <string name="calendars_phone">Phone calendars</string>
+    <string name="calendars_phone_hint">See and write in the calendars of the phone’s accounts, birthdays included.</string>
+    <string name="calendars_permission">To read and write the phone’s calendars, Calendario needs the calendar permission. Without it, it keeps working with its own events.</string>
+    <string name="calendars_denied">No calendar permission. You can grant it in Android’s settings.</string>
+    <string name="calendar_read_only">Read only</string>
+    <string name="change_color">Change colour</string>
+    <string name="alt_calendar">Under each day</string>
+    <string name="alt_none">Nothing</string>
+    <string name="alt_chinese">Chinese lunar</string>
+    <string name="alt_islamic">Islamic</string>
+    <string name="hijri_adjust">Islamic calendar adjustment</string>
+    <plurals name="hijri_adjust_value">
+        <item quantity="one">%1$+d day</item>
+        <item quantity="other">%1$+d days</item>
+    </plurals>
+    <string name="home_zone">Home time zone</string>
+    <string name="home_zone_hint">Shows every time in that zone even when the phone is in another.</string>
+    <string name="quick_title">New event</string>
+    <string name="more_options">More options</string>
+    <string name="backup">Copy of your events</string>
+    <string name="export_ics">Export events (.ics)</string>
+    <string name="export_ics_hint">A file other calendar apps open. You choose where it is saved.</string>
+    <string name="import_ics">Import events (.ics)</string>
+    <plurals name="exported">
+        <item quantity="one">%1$d event exported</item>
+        <item quantity="other">%1$d events exported</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one">%1$d event imported</item>
+        <item quantity="other">%1$d events imported</item>
+    </plurals>
+    <plurals name="imported_simplified">
+        <item quantity="one">%1$d event with a repetition Calendario can’t follow became a single event.</item>
+        <item quantity="other">%1$d events with a repetition Calendario can’t follow became single events.</item>
+    </plurals>
+    <string name="ics_error">The file couldn’t be read or written.</string>
+    <string name="full_screen_off">Android doesn’t let alarms open full screen: they will show as a notification.</string>
+    <string name="widget_dot">●</string>
+    <string name="widget_no_upcoming">No upcoming events</string>
+    <string name="widget_no_today">No events today</string>
+    <plurals name="widget_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="widget_list_description">Upcoming events</string>
+    <string name="widget_today_description">Today’s events</string>
+    <string name="shortcut_new">New</string>
+    <string name="lunar_month">Month %1$d</string>
+    <string name="lunar_month_leap">Leap month %1$d</string>
+    <string name="lunar_line">Moon: %2$s, day %1$d · year of the %3$s</string>
+    <string name="hijri_line">%1$d %2$s %3$d</string>
+    <string name="week_n">Week %1$d</string>
+    <string-array name="lunar_animals">
+        <item>Rat</item><item>Ox</item><item>Tiger</item><item>Rabbit</item><item>Dragon</item><item>Snake</item>
+        <item>Horse</item><item>Goat</item><item>Monkey</item><item>Rooster</item><item>Dog</item><item>Pig</item>
+    </string-array>
+    <string-array name="lunar_festivals">
+        <item>Lunar New Year</item><item>Lantern Festival</item><item>Dragon Boat</item><item>Qixi</item>
+        <item>Ghost Festival</item><item>Mid-Autumn</item><item>Double Ninth</item><item>Laba</item><item>Lunar New Year’s Eve</item>
+    </string-array>
+    <string-array name="solar_terms">
+        <item>Start of spring</item><item>Rain water</item><item>Insects awaken</item><item>Spring equinox</item>
+        <item>Pure brightness</item><item>Grain rain</item><item>Start of summer</item><item>Grain buds</item>
+        <item>Grain in ear</item><item>Summer solstice</item><item>Minor heat</item><item>Major heat</item>
+        <item>Start of autumn</item><item>End of heat</item><item>White dew</item><item>Autumn equinox</item>
+        <item>Cold dew</item><item>Frost descent</item><item>Start of winter</item><item>Minor snow</item>
+        <item>Major snow</item><item>Winter solstice</item><item>Minor cold</item><item>Major cold</item>
+    </string-array>
+    <string-array name="hijri_months">
+        <item>Muharram</item><item>Safar</item><item>Rabi al-Awwal</item><item>Rabi al-Thani</item><item>Jumada al-Awwal</item><item>Jumada al-Thani</item>
+        <item>Rajab</item><item>Shaban</item><item>Ramadan</item><item>Shawwal</item><item>Dhu al-Qadah</item><item>Dhu al-Hijjah</item>
+    </string-array>
+    <string name="reminder_week">1 week before</string>
 </resources>
