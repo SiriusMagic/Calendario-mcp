@@ -4,20 +4,25 @@ Carpeta = package (`android/app/src/main/java/com/zirakusa/calendario/`):
 
 | Carpeta | Qué hay |
 |---|---|
-| `data/` | Lógica pura, con pruebas. `Event` (evento o «Día importante», todo el día, inicio y fin, `Recur`, recordatorio, ubicación, comentario) y `EventStore` (JSON en las preferencias «calendario», borrar caducados); `Calendar` (`Occurrence`, repeticiones, días que cubre, cuadrícula del mes y semana según el primer día, número de semana, días que faltan, búsqueda sin acentos); `Holidays` (feriados de Ecuador con Carnaval y Viernes Santo desde la Pascua); `Remind` (cuándo avisa cada recordatorio); `Settings` (`FirstDay`, `View` y ajustes sobre `KeyValues`). |
-| `ui/` | `CalState` (único dueño del estado: vista, día elegido, eventos, el que se edita y ajustes) y `CalendarApp` (vista elegida con «Hoy» y «+», páginas encima; `AppActions`). |
-| `ui/screens/` | `Header` (buscar, vistas Año/Mes/Semana/Agenda, ⋮ con Días importantes, Ir a y Ajustes; título; botones de abajo), `MonthScreen`, `WeekScreen`, `YearAgenda` (Año y Agenda), `EventRows` (filas de eventos y feriados, vacío, deslizar), `EventEditor` y `EditorParts` (ruedas de fecha y hora, campos), `Pages` (Días importantes, Buscar, Ir a), `SettingsScreen` y `SettingsParts` (igual que en las apps hermanas), `Wheel`, `Texts` y `Chrome`. Solo pintan y avisan. |
+| `data/` | Lógica pura, con pruebas. `Event` (evento o «Día importante», todo el día, inicio y fin, `Recur` con fin `until`/`count` y días saltados, varios recordatorios y alarma, zona, color, calendario, regla del teléfono) y `EventStore` (JSON en las preferencias «calendario»); `Recurrence` (qué días empieza, la n-ésima vez, `TimeView` y `Zones`); `Calendar` (`Occurrence`, entre dos fechas en la zona que se muestra, cuadrícula, número de semana, búsqueda); `Series` (`Scope`: solo este, siguientes, todos); `Remind` (cuándo avisa, posponer 10 min); `Lunar` (lunar chino calculado, términos solares, fiestas) y `Hijri`; `Ics` (importar y exportar RFC 5545); `Deletions` (preguntas de borrado de la IA); `Widgets` (filas de los widgets); `Phone` (`PhoneEvents`, `Writes`: guardar en Calendario o en el teléfono); `Holidays`; `Settings` (`FirstDay`, `View`, `AltCalendar`, `Calendars`, `EventColors`). |
+| `ui/` | `CalState` (único dueño del estado: vista, día elegido, eventos propios y del teléfono, el que se edita, preguntas de alcance y ajustes) y `CalendarApp` (vista elegida con «Hoy» y «+», páginas encima, evento rápido y preguntas de la IA; `AppActions`). |
+| `ui/screens/` | `Header`, `MonthScreen`, `WeekScreen`, `YearAgenda`, `EventRows`, `EventEditor` con `EditorRows` (repetición y su fin, recordatorios, calendario y color) y `EditorParts`, `ZonePicker`, `Dialogs` (alcance, evento rápido, borrado pedido por la IA), `CalendarsScreen`, `AlarmScreen`, `Pages`, `SettingsScreen`, `SettingsMore` y `SettingsParts`, `Wheel`, `Texts` y `Chrome`. Solo pintan y avisan. |
 | `ui/theme/` | `Theme`: `ThemeMode` (Sistema, Claro, Oscuro, Negro de fábrica), `Accent` (rojo de fábrica…) y `CalColors`. |
-| `mcp/` | Herramientas para Arka por IPC firmado (`HubLinkProvider` sobre `familia` › hub, `FAMILIA.md` §3; `McpMode` las responde): `Tokens` (`cld_…`, cifrados con), `CalendarTools` (`calendar_events`, `calendar_day`, `calendar_holidays`; con escritura `calendar_event_create`, `calendar_event_delete`; a través de `CalendarData`), `McpHandler`, `McpMode` (`LiveData` guarda, reprograma y avisa a la pantalla) y `HubLinkProvider` (módulo `calendar_`). |
-| `Reminders.kt` | Una alarma exacta para el próximo recordatorio; al sonar muestra las notificaciones pendientes y pone la siguiente. `ReminderReceiver` reprograma al arrancar y al cambiar la hora. |
+| `mcp/` | Herramientas para Arka por IPC firmado (`HubLinkProvider` sobre `familia` › hub, `FAMILIA.md` §3; `McpMode` las responde): `CalendarTools` y `ExtraTools` (lectura `calendar_events`, `calendar_day`, `calendar_holidays`, `calendar_calendars`, `calendar_lunar_day`, `calendar_week_number`, `calendar_important_days`, `calendar_reminders_next`, `calendar_ics_export`; escritura `calendar_event_create`, `calendar_event_update`, `calendar_event_move`, `reminder_snooze`, `calendar_event_delete` que solo pregunta; todo a través de `CalendarData`), `McpHandler`, `McpMode` (`LiveData`: Calendario más el teléfono, guarda, reprograma y avisa a la pantalla). |
+| `Reminders.kt` | Una alarma exacta para el próximo recordatorio o pospuesto; al sonar muestra las notificaciones (o la alarma a pantalla completa) y pone la siguiente. `ReminderReceiver`: posponer, detener, arranque y cambio de hora. |
+| `AlarmActivity.kt` | La alarma sobre la pantalla de bloqueo: sonido, vibración, posponer o deslizar para detener. |
+| `AiDeletes.kt` | Las preguntas de borrado de la IA: notificación «Borrar / No borrar» y la respuesta. |
+| `SystemCalendar.kt` | `PhoneEvents` sobre `CalendarContract` (calendarios, instancias, recordatorios, excepciones), solo con permiso y el ajuste encendido. |
+| `HomeWidgets.kt` | Widgets «Próximos eventos» y «Hoy». |
 | `Summary.kt` | `SummaryLines` (líneas de hoy, pura, con prueba) y `SummaryProvider`: el resumen de familia para Inicio (`FAMILIA.md` de Inicio), solo para apps con la misma firma. |
-| `MainActivity.kt` | Crea el estado, programa recordatorios, abre el día de una notificación, pide notificaciones e «Ir al Hub». |
+| `MainActivity.kt` | Crea el estado, programa recordatorios, pide notificaciones y calendario, exporta e importa `.ics`, atiende widgets, accesos directos y «añadir evento» de otras apps, e «Ir al Hub». |
 
 Reglas:
 - Texto visible en `res/values/strings.xml` (español) y `values-en`.
 - Colores siempre de `CalColors` (más `Violet` para días importantes y `Amber` para feriados, en `EventRows`).
 - Archivos de pantalla de unas 150 líneas como mucho; si crece, se divide.
-- `ScreenshotsTest` usa el sábado 21 de noviembre de 2026 como hoy.
+- `ScreenshotsTest` y `NewScreensTest` usan el sábado 21 de noviembre de 2026 como hoy.
+- La IA nunca borra: `calendar_event_delete` solo deja una pregunta que la persona responde en el teléfono.
 
 ## Ajustes compartidos (módulo `familia/`)
 `android/familia` trae los Ajustes que toda la familia copia de Stone: Temas y personalización (`LookPage`: vista previa,

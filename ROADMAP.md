@@ -1,9 +1,20 @@
 # Hoja de ruta
 
-## 0.2.0
-- Importar y exportar `.ics`; leer los calendarios del teléfono (con permiso).
-- Zona horaria por evento y feriados trasladados por decreto.
-- Herramienta MCP para editar eventos.
+## Pendiente (se puede hacer sin internet)
+- Probar 1.0.0 en un teléfono real: alarmas a pantalla completa, posponer, widgets, calendarios del teléfono, `.ics`.
+- Feriados de Ecuador trasladados por decreto (hoy se calculan con las reglas fijas).
+- Repeticiones complejas propias («el segundo martes», «cada 3 días», días sueltos de la semana): hoy solo se
+  conservan tal cual si vienen de un calendario del teléfono o de un `.ics` (en este caso, como evento único).
+- Horario de clases escrito a mano y su widget.
+- Otros calendarios bajo cada día (hebreo, persa, indio…): el lunar chino y el islámico ya están.
+- Widget del mes.
 
-## Después
-- Widget del mes y de la agenda.
+## Fuera, con el motivo
+- **Feriados descargados de otros países, tiempo, suscripciones a calendarios por enlace:** necesitan internet y
+  Calendario no tiene ese permiso.
+- **Cuenta propia, sincronización en la nube, invitados:** sin cuentas ni servidores. Para sincronizar, usa
+  «Calendarios del teléfono» con las cuentas que ya tiene Android.
+- **Horario de clases a partir de una foto con IA:** necesita un servicio externo.
+- **Cuenta del fabricante, widget de pantalla siempre encendida, ajustes de plegables, búsqueda del sistema y copia
+  del sistema:** dependen de servicios del fabricante o de Android que no son de Calendario. Los eventos quedan fuera
+  de las copias de Android a propósito (privacidad); la copia es «Exportar (.ics)».

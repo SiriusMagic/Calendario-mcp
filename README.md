@@ -3,28 +3,37 @@
 Calendario para Android en negro con acento rojo. Parte de la familia de Stone, Luma, Calculadora, Notas, Filem, Nivel y
 Reloj: tu IA (Claude, ChatGPT…) puede **leer y crear tus eventos** por MCP.
 
-## Estado (0.8.0)
+## Estado (1.0.0)
+
+> **Sin probar en un teléfono real**: compila y pasa las pruebas automáticas, nada más. Ver `CHANGELOG.md`.
 
 - **Vistas:** Año, Mes, Semana y Agenda (botón del calendario arriba). Deslizar cambia de mes, semana o año; «Hoy»
-  vuelve a hoy y «+» crea un evento.
-- **Mes:** hoy en rojo, el día elegido en gris, puntos en los días con algo; debajo «Sáb, 21 nov, hoy» y sus eventos o
-  «No hay eventos para mostrar». Números de semana opcionales.
-- **Semana:** fila de todo el día y horas con cada evento como bloque. **Agenda:** un año por delante, por fecha.
-- **Nuevo:** Evento o Días importantes, título, Todo el día, Hora de inicio y de finalización (ruedas), Repetición
-  (único, diario, semanal, mensual, anual), Recordatorio, Ubicación y Comentar. Tocar un evento lo edita o elimina.
-- **Días importantes:** cumpleaños y aniversarios que se repiten cada año, con los días que faltan.
-- **⋮:** Días importantes, **Ir a** (ruedas de mes, día y año) y Ajustes. **Buscar** por título, lugar o comentario.
-- **Feriados de Ecuador** en el calendario (se pueden ocultar).
-- **Recordatorios** como notificación a la hora exacta, también tras reiniciar.
-- **Ajustes:** primer día de la semana, números de semana, fiestas nacionales, recordatorios, borrar eventos caducados,
-  **Conexión IPC con Gateway Hub**, Temas (Sistema, Claro, Oscuro, Negro y color de acento), privacidad y versión.
-- **Herramientas para Arka (IPC firmado):** `calendar_events`, `calendar_day`, `calendar_holidays` y, con acceso de escritura,
-  `calendar_event_create` y `calendar_event_delete`. Mismo canal IPC con Gateway Hub (módulo `calendar_`) que las demás apps.
+  vuelve a hoy y «+» crea un evento. Mantener pulsado un día abre un **evento rápido**.
+- **Mes:** hoy en rojo, el día elegido en gris, un punto del color del evento; opcionalmente, bajo cada número, el día
+  **lunar chino** (con términos solares y fiestas) o el **islámico**. Debajo, el día elegido con sus eventos («día 2
+  de 3» en los largos). Números de semana opcionales.
+- **Nuevo / Editar:** título, todo el día, inicio y fin, **zona horaria**, repetición con **fin** (fecha o número de
+  veces), **hasta 5 recordatorios** con estilo notificación o **alarma a pantalla completa**, calendario, **color**,
+  ubicación y comentario. Cambiar o borrar un evento que se repite pregunta: solo este, este y los siguientes, o todos.
+- **Recordatorios** a la hora exacta, también tras reiniciar, con **Posponer 10 min**.
+- **Calendarios** (⋮): mostrar u ocultar y colorear los propios, Días importantes, feriados y, con permiso, los del
+  teléfono (cuentas de Android, cumpleaños incluidos). Sin el permiso todo lo demás funciona.
+- **Días importantes:** cumpleaños y aniversarios cada año, con los días que faltan.
+- **Feriados de Ecuador** (se pueden ocultar). **Buscar** por título, lugar o comentario. **Ir a** una fecha.
+- **Ajustes:** primer día de la semana, números de semana, bajo cada día, zona horaria de casa, calendarios del
+  teléfono, exportar e importar `.ics`, recordatorios, borrar caducados, Conexión IPC con Gateway Hub, temas.
+- **Widgets** «Próximos eventos» y «Hoy»; accesos directos Nuevo evento y Agenda; otras apps pueden pedir «añadir
+  evento».
+- **Herramientas para Arka (IPC firmado):** lectura `calendar_events`, `calendar_day`, `calendar_holidays`,
+  `calendar_calendars`, `calendar_lunar_day`, `calendar_week_number`, `calendar_important_days`,
+  `calendar_reminders_next`, `calendar_ics_export`; con escritura `calendar_event_create`, `calendar_event_update`,
+  `calendar_event_move`, `reminder_snooze` y `calendar_event_delete`, que **solo pregunta**: borra la persona en el
+  teléfono.
 - **Resumen para Inicio:** la tarjeta «Hoy en tu calendario» en la pantalla «Hoy» de Inicio.
-- Sin anuncios ni estadísticas; sin permiso de internet.
+- Sin anuncios ni estadísticas; sin permiso de internet ni de contactos.
 
-APK: [`android/Calendario-0.8.0.apk`](android/Calendario-0.8.0.apk) (`com.zirakusa.calendario`, firmado como Stone y
-Gateway Hub).
+APK: [`android/Calendario-1.0.0.apk`](android/Calendario-1.0.0.apk) (`com.zirakusa.calendario`, firmado con la clave de
+depuración del entorno de compilación: si tenías 0.8.0 con otra firma, hay que desinstalarla antes; ver `CHANGELOG.md`).
 
 ## Compilar y probar
 
