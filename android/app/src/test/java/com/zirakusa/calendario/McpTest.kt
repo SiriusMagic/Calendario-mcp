@@ -186,7 +186,7 @@ class McpTest {
         val next = following.getJSONObject(1)
         assertEquals("Gimnasio", next.getString("location")); assertEquals(3, next.getInt("repeat_count")); assertEquals(JSONArray(listOf(15, 60)).toString(), next.getJSONArray("reminders").toString())
         // All: the title, colour and zone of the whole series.
-        val all = ok("calendar_event_update", JSONObject().put("id", 1).put("title", "Yoga suave").put("color", "#30A46C").put("zone", "America/Guayaquil")).getJSONArray("events")
+        val all = ok("calendar_event_update", JSONObject().put("id", 1).put("scope", "all").put("title", "Yoga suave").put("color", "#30A46C").put("zone", "America/Guayaquil")).getJSONArray("events")
         assertEquals("Yoga suave", all.getJSONObject(0).getString("title")); assertEquals("#30A46C", all.getJSONObject(0).getString("color"))
         assertEquals("2026-11-02T18:00", all.getJSONObject(0).getString("start"))
         val created = ok("calendar_event_create", JSONObject().put("title", "Clase").put("date", "2026-12-01").put("time", "08:00").put("repeat", "daily")
@@ -199,6 +199,36 @@ class McpTest {
         // A repeating event: deleting one day only asks too.
         val ask = ok("calendar_event_delete", JSONObject().put("id", 1).put("scope", "this").put("date", "2026-11-09"))
         assertEquals("this", ask.getString("scope")); assertEquals(LocalDate.of(2026, 11, 9), data.asks.last().day)
+    }
+
+    @Test fun repeatingEventsNeedScope() {
+        val before = store.list()
+        // Without «scope» a repeating event is never changed or moved (no «all» by default).
+        assertEquals("BAD_ARGUMENT", code("calendar_event_update", JSONObject().put("id", 1).put("title", "Otro")))
+        assertEquals("BAD_ARGUMENT", code("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10")))
+        assertEquals("BAD_ARGUMENT", code("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10").put("scope", "this")))   // no «from_date»
+        assertEquals("BAD_ARGUMENT", code("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10").put("scope", "every").put("from_date", "2026-11-09")))
+        assertEquals("NOT_FOUND", code("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10").put("scope", "this").put("from_date", "2026-11-10")))
+        assertEquals(before, store.list())
+        // This: only the yoga of 9 Nov goes to Tuesday 10; the series skips the 9th.
+        val one = ok("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10").put("scope", "this").put("from_date", "2026-11-09")).getJSONArray("events")
+        assertEquals("2026-11-10T18:00", one.getJSONObject(1).getString("start")); assertEquals("none", one.getJSONObject(1).getString("repeat"))
+        assertEquals(setOf(LocalDate.of(2026, 11, 9)), store.list().first { it.id == 1L }.skip)
+        // All, by two days: the skipped day and «hasta» move with the times, so the same time stays skipped.
+        store.save(store.list().first { it.id == 1L }.copy(until = LocalDate.of(2026, 12, 28)))
+        val all = ok("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-04").put("scope", "all")).getJSONObject("event")
+        assertEquals("2026-11-04T18:00", all.getString("start")); assertEquals("2026-12-30", all.getString("repeat_until"))
+        assertEquals(setOf(LocalDate.of(2026, 11, 11)), store.list().first { it.id == 1L }.skip)
+        // Following, from 25 Nov, to Thursday 26: the old series ends on the 24th, the new one keeps its skipped days shifted.
+        val following = ok("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-26").put("scope", "following").put("from_date", "2026-11-25")).getJSONArray("events")
+        assertEquals("2026-11-24", following.getJSONObject(0).getString("repeat_until"))
+        assertEquals("2026-11-26T18:00", following.getJSONObject(1).getString("start")); assertEquals("2026-12-31", following.getJSONObject(1).getString("repeat_until"))
+        // Single events need no scope; nothing was ever deleted or asked.
+        val single = ok("calendar_event_create", JSONObject().put("title", "Dentista").put("date", "2026-11-24").put("time", "15:30")).getJSONObject("event").getLong("id")
+        assertEquals("Muela", ok("calendar_event_update", JSONObject().put("id", single).put("notes", "Muela")).getJSONObject("event").getString("notes"))
+        assertEquals("2026-11-25T15:30", ok("calendar_event_move", JSONObject().put("id", single).put("date", "2026-11-25")).getJSONObject("event").getString("start"))
+        assertEquals("BAD_ARGUMENT", code("calendar_event_update", JSONObject().put("id", 2).put("notes", "Pastel")))  // a «Día importante» repeats too
+        assertTrue(data.asks.isEmpty())
     }
 
     @Test fun wrongAndPausedTokensAreRefused() = runBlocking {

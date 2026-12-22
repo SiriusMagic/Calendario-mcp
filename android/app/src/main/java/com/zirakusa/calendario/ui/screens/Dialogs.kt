@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import com.zirakusa.calendario.ui.PendingImport
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,3 +98,24 @@ import com.zirakusa.calendario.ui.theme.CalColors
     text = { Text(stringResource(R.string.ai_delete_dialog, ask.title.ifBlank { stringResource(R.string.no_title) }, scope)) },
     confirmButton = { TextButton({ onAnswer(true) }) { Text(stringResource(R.string.delete), color = CalColors.Danger) } },
     dismissButton = { TextButton({ onAnswer(false) }) { Text(stringResource(R.string.ai_delete_no), color = CalColors.Text) } })
+
+/** An .ics opened from Calendario or from another app: nothing is saved until «Importar». */
+@Composable fun ImportDialog(p: PendingImport, h24: Boolean, onCancel: () -> Unit, onImport: () -> Unit) {
+    val l = locale(); val am = stringResource(R.string.am); val pm = stringResource(R.string.pm)
+    AlertDialog(onCancel,
+        title = { Text(pluralStringResource(R.plurals.import_question, p.events.size, p.events.size, p.file)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                p.events.take(PREVIEW).forEach { e ->
+                    Text(e.title.ifBlank { stringResource(R.string.no_title) }, fontSize = 16.sp)
+                    Text(dayFull(e.firstDay, l) + if (e.allDay) "" else " " + timeTextPlain(e.start, h24, am, pm), color = CalColors.Muted, fontSize = 14.sp)
+                }
+                if (p.events.size > PREVIEW) Text(pluralStringResource(R.plurals.import_more, p.events.size - PREVIEW, p.events.size - PREVIEW), color = CalColors.Muted, fontSize = 14.sp)
+                if (p.simplified > 0) Text(pluralStringResource(R.plurals.imported_simplified, p.simplified, p.simplified), color = CalColors.Muted, fontSize = 14.sp)
+            }
+        },
+        confirmButton = { TextButton(onImport, enabled = p.events.isNotEmpty()) { Text(stringResource(R.string.import_yes), color = CalColors.AccentText) } },
+        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.cancel), color = CalColors.Text) } })
+}
+
+private const val PREVIEW = 3

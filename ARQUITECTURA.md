@@ -23,6 +23,9 @@ Reglas:
 - Archivos de pantalla de unas 150 líneas como mucho; si crece, se divide.
 - `ScreenshotsTest` y `NewScreensTest` usan el sábado 21 de noviembre de 2026 como hoy.
 - La IA nunca borra: `calendar_event_delete` solo deja una pregunta que la persona responde en el teléfono.
+- Un evento que se repite solo cambia o se mueve por MCP con `scope` explícito; un cambio de serie que quitara eventos se convierte en pregunta (`askDelete`), nunca en borrado.
+- Un `.ics` (de Ajustes o de otra app) solo se lee: `CalState.pendingImport` espera a «Importar» (`ImportTest`).
+- `app/src/main/assets/familia/privacy_*.md` sustituye la privacidad común de `familia` con lo propio de Calendario.
 
 ## Ajustes compartidos (módulo `familia/`)
 `android/familia` trae los Ajustes que toda la familia copia de Stone: Temas y personalización (`LookPage`: vista previa,

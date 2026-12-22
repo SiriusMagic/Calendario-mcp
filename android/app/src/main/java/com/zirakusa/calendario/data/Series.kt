@@ -31,7 +31,8 @@ object Series {
     /**
      * [edited] is the time of [day] after the editor ([at] then changes). «Todos» keeps the series' first day and moves
      * every time as that one moved; «Solo este» takes it out of the series as a single event; «Este y los siguientes»
-     * ends the series the day before and starts a new one there.
+     * ends the series the day before and starts a new one there. Moving times by some days moves their skipped days and
+     * their «hasta» by as many days, so the same times stay skipped and the series keeps its length.
      */
     fun edit(original: Event, day: LocalDate, edited: Event, scope: Scope): Change {
         if (!original.repeats) return Change(save = listOf(edited.copy(id = original.id)))
@@ -39,19 +40,23 @@ object Series {
             Scope.ALL -> {
                 val moved = ChronoUnit.DAYS.between(day, edited.firstDay)
                 val start = original.firstDay.plusDays(moved).atTime(edited.start.toLocalTime())
-                val skipMoved = if (moved == 0L) original.skip else emptySet()
                 Change(save = listOf(edited.copy(id = original.id, start = start, end = start.plus(Duration.between(edited.start, edited.end)),
-                    skip = skipMoved)))
+                    skip = original.skip.map { it.plusDays(moved) }.toSet(), until = shiftUntil(original, edited, moved))))
             }
             Scope.THIS -> Change(save = listOf(original.copy(skip = original.skip + day),
                 edited.copy(id = 0, recur = Recur.NONE, until = null, count = null, skip = emptySet())))
             Scope.FOLLOWING -> if (!day.isAfter(original.firstDay)) edit(original, day, edited, Scope.ALL) else {
                 val left = original.count?.let { it - Recurrence.startsBefore(original, day) }
                 val count = if (edited.count == original.count) left?.coerceAtLeast(1) else edited.count
-                Change(save = listOf(cut(original, day), edited.copy(id = 0, count = count, skip = original.skip.filter { !it.isBefore(day) }.toSet())))
+                val moved = ChronoUnit.DAYS.between(day, edited.firstDay)
+                Change(save = listOf(cut(original, day), edited.copy(id = 0, count = count, until = shiftUntil(original, edited, moved),
+                    skip = original.skip.filter { !it.isBefore(day) }.map { it.plusDays(moved) }.toSet())))
             }
         }
     }
+
+    /** «Hasta» moves with the times unless the edit set another one. */
+    private fun shiftUntil(original: Event, edited: Event, moved: Long) = if (edited.until == original.until) original.until?.plusDays(moved) else edited.until
 
     /** The series up to the day before [day]. */
     private fun cut(e: Event, day: LocalDate) = e.copy(until = day.minusDays(1), count = null, skip = e.skip.filter { it.isBefore(day) }.toSet())

@@ -6,10 +6,18 @@
 - Repeticiones complejas propias («el segundo martes», «cada 3 días», días sueltos de la semana): hoy solo se
   conservan tal cual si vienen de un calendario del teléfono o de un `.ics` (en este caso, como evento único).
 - Horario de clases escrito a mano y su widget.
-- Otros calendarios bajo cada día (hebreo, persa, indio…): el lunar chino y el islámico ya están.
+- Otros calendarios bajo cada día (budista, etíope, japonés, hebreo, persa, indio…): el lunar chino y el islámico ya
+  están.
 - Widget del mes.
 
+## Diferencia declarada
+- **«Borrar eventos caducados» no toca las series que se repiten** mientras les queden veces por delante (aunque sus
+  primeras veces ya pasaran): solo borra eventos sueltos ya terminados y series que terminaron del todo. Quitar las
+  veces pasadas de una serie cambiaría su primer día y su cuenta de veces; se deja así a propósito.
+
 ## Fuera, con el motivo
+- **Estado de sincronización de las cuentas:** cuándo sincronizó por última vez cada cuenta y su error son cosa de
+  Android y de la app de cada cuenta; Calendario no tiene una forma fiable y local de leerlo. Sin alternativa honesta.
 - **Feriados descargados de otros países, tiempo, suscripciones a calendarios por enlace:** necesitan internet y
   Calendario no tiene ese permiso.
 - **Cuenta propia, sincronización en la nube, invitados:** sin cuentas ni servidores. Para sincronizar, usa

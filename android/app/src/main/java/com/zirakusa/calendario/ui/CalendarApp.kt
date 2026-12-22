@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import com.zirakusa.calendario.R
 import com.zirakusa.calendario.ui.screens.AgendaScreen
 import com.zirakusa.calendario.ui.screens.AiDeleteDialog
+import com.zirakusa.calendario.ui.screens.ImportDialog
 import com.zirakusa.calendario.ui.screens.CalendarsScreen
 import com.zirakusa.calendario.ui.screens.EditorActions
 import com.zirakusa.calendario.ui.screens.QuickDialog
@@ -42,6 +43,8 @@ class AppActions(
     val settings: SettingsActions = SettingsActions(),
     /** The person's answer to a deletion the AI asked for. */
     val answerDelete: (Int, Boolean) -> Unit = { _, _ -> },
+    /** After «Importar»: how many were saved and how many repetitions became single events. */
+    val imported: (Int, Int) -> Unit = { _, _ -> },
 )
 
 /** The whole app: the chosen view under the header with «Hoy» and «+», or a page over it. */
@@ -70,6 +73,7 @@ class AppActions(
     }
     if (state.goingTo) GoToDialog(state)
     if (state.quickDay != null) QuickDialog(state)
+    state.pendingImport?.let { p -> ImportDialog(p, state.h24, onCancel = { state.pendingImport = null }) { actions.imported(state.confirmImport(), p.simplified) } }
     state.pendingDeletes.firstOrNull()?.let { ask ->
         val scope = stringResource(when (ask.scope) {
             com.zirakusa.calendario.data.Scope.THIS -> R.string.scope_this; com.zirakusa.calendario.data.Scope.FOLLOWING -> R.string.scope_following

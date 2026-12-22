@@ -58,12 +58,7 @@ internal object ExtraTools {
     fun update(args: JSONObject, data: CalendarData): JSONObject {
         val id = CalendarTools.id(args)
         val e = data.find(id) ?: throw ToolFailure("NOT_FOUND", "No event with id $id.")
-        val scope = CalendarTools.scope(args)
-        val given = CalendarTools.date(args, "date")
-        if (e.repeats && scope != Scope.ALL && given == null) throw ToolFailure("BAD_ARGUMENT", "Give «date» with scope ${scope.key}.")
-        if (e.complexRule && scope == Scope.FOLLOWING) throw ToolFailure("BAD_ARGUMENT", "This repetition comes from the phone's calendar: use scope this or all.")
-        val day = given ?: e.firstDay
-        if (!Recurrence.startsOn(e, day)) throw ToolFailure("NOT_FOUND", "The event does not happen on $day.")
+        val (scope, day) = which(e, args, "date")
         val base = Series.at(e, day)
         val title = if (args.has("title")) CalendarTools.text(args, "title", Event.TITLE_MAX).ifBlank { throw ToolFailure("BAD_ARGUMENT", "title must not be empty.") } else base.title
         val allDay = CalendarTools.bool(args, "all_day") ?: base.allDay
@@ -90,9 +85,41 @@ internal object ExtraTools {
             zone = if (allDay) null else zone, color = color,
             location = if (args.has("location")) CalendarTools.text(args, "location", Event.TITLE_MAX) else base.location,
             notes = if (args.has("notes")) CalendarTools.text(args, "notes", Event.TEXT_MAX) else base.notes)
-        val change = Series.edit(e, day, edited, if (e.repeats) scope else Scope.ALL)
-        change.delete.forEach { data.delete(it) }
+        return apply(e, day, edited, scope, data)
+    }
+
+    /** «Mover»: the time of «from_date» (or the first) to «date» and maybe «time»; a repeating event needs its scope. */
+    fun move(args: JSONObject, data: CalendarData): JSONObject {
+        val id = CalendarTools.id(args)
+        val newDay = CalendarTools.date(args, "date")!!; val at = CalendarTools.time(args, "time")
+        val e = data.find(id) ?: throw ToolFailure("NOT_FOUND", "No event with id $id.")
+        if (at != null && e.allDay) throw ToolFailure("BAD_ARGUMENT", "An all-day event has no time; give only «date».")
+        val (scope, day) = which(e, args, "from_date")
+        return apply(e, day, CalendarTools.move(Series.at(e, day), newDay, at), scope, data)
+    }
+
+    /**
+     * Which times of [e] change: a repeating event must say its scope (no default, so a whole series is never changed by
+     * mistake), and «this» / «following» the day of the time ([dayKey]). Returns the scope and that day.
+     */
+    private fun which(e: Event, args: JSONObject, dayKey: String): Pair<Scope, LocalDate> {
+        if (e.repeats && !args.has("scope")) throw ToolFailure("BAD_ARGUMENT", "This event repeats: give «scope» (this, following or all).")
+        val scope = if (e.repeats) CalendarTools.scope(args) else Scope.ALL
+        val given = CalendarTools.date(args, dayKey)
+        if (scope != Scope.ALL && given == null) throw ToolFailure("BAD_ARGUMENT", "Give «$dayKey» with scope ${scope.key}.")
+        if (e.complexRule && scope == Scope.FOLLOWING) throw ToolFailure("BAD_ARGUMENT", "This repetition comes from the phone's calendar: use scope this or all.")
+        val day = given ?: e.firstDay
+        if (!Recurrence.startsOn(e, day)) throw ToolFailure("NOT_FOUND", "The event does not happen on $day.")
+        return scope to day
+    }
+
+    /** Saves a series change. A change that would remove an event is never applied here: it becomes a question on the phone. */
+    private fun apply(e: Event, day: LocalDate, edited: Event, scope: Scope, data: CalendarData): JSONObject {
+        val change = Series.edit(e, day, edited, scope)
+        val asked = change.delete.mapNotNull { id -> data.find(id)?.let { data.askDelete(it, null, Scope.ALL) } }
         val saved = change.save.map { data.save(it) }
         return JSONObject().put("scope", if (e.repeats) scope.key else "all").put("events", JSONArray(saved.map { CalendarTools.describe(it, null) }))
+            .apply { if (saved.size == 1) put("event", CalendarTools.describe(saved[0], null)) }
+            .apply { if (asked.isNotEmpty()) put("pending_deletes", asked.size) }
     }
 }

@@ -95,7 +95,7 @@
     <string name="views">Vistas</string>
     <string name="week_numbers">Mostrar los números de la semana</string>
     <string name="year">Año</string>
-    <string name="privacy_text">Calendario no tiene anuncios ni estadísticas, ni permiso de internet. Tus eventos y días importantes se guardan solo en este teléfono, fuera de las copias en la nube. Los feriados y los calendarios lunar e islámico se calculan en el teléfono. Solo si activas «Calendarios del teléfono» y das el permiso de calendario, Calendario lee y escribe los calendarios de las cuentas del teléfono (lo que Android sincroniza con esas cuentas depende de ellas). Exportar o importar .ics usa solo el archivo que tú eliges. Solo si enciendes la conexión IPC con Gateway Hub, Arka (firmada por el mismo desarrollador) puede leer tus eventos y crearlos o cambiarlos; para borrar, siempre pide tu sí en el teléfono.</string>
+    <string name="privacy_text">Calendario no tiene anuncios ni estadísticas, ni permiso de internet. Tus eventos y días importantes se guardan solo en este teléfono, fuera de las copias en la nube. Los feriados y los calendarios lunar e islámico se calculan en el teléfono. Solo si activas «Calendarios del teléfono» y das el permiso de calendario, Calendario lee y escribe los calendarios de las cuentas del teléfono (lo que Android sincroniza con esas cuentas depende de ellas). Exportar o importar .ics usa solo el archivo que tú eliges, e importar siempre pregunta antes de guardar. Al desinstalar se borran los eventos y ajustes propios de Calendario, no los de los calendarios del teléfono ni los .ics exportados. Solo si enciendes la conexión IPC con Gateway Hub, Arka (firmada por el mismo desarrollador) puede leer tus eventos y crearlos o cambiarlos; para borrar, siempre pide tu sí en el teléfono.</string>
     <string name="hub_link_permission">Vincular con Gateway Hub</string>
     <string name="mcp_status_off">Apagado</string>
     <plurals name="days_left">
@@ -205,6 +205,17 @@
         <item quantity="many">%1$d eventos exportados</item>
         <item quantity="other">%1$d eventos exportados</item>
     </plurals>
+    <plurals name="import_question">
+        <item quantity="one">¿Importar %1$d evento de %2$s?</item>
+        <item quantity="many">¿Importar %1$d eventos de %2$s?</item>
+        <item quantity="other">¿Importar %1$d eventos de %2$s?</item>
+    </plurals>
+    <plurals name="import_more">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="many">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
+    <string name="import_yes">Importar</string>
     <plurals name="imported">
         <item quantity="one">%1$d evento importado</item>
         <item quantity="many">%1$d eventos importados</item>

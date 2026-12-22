@@ -21,19 +21,24 @@ Reloj: tu IA (Claude, ChatGPT…) puede **leer y crear tus eventos** por MCP.
 - **Días importantes:** cumpleaños y aniversarios cada año, con los días que faltan.
 - **Feriados de Ecuador** (se pueden ocultar). **Buscar** por título, lugar o comentario. **Ir a** una fecha.
 - **Ajustes:** primer día de la semana, números de semana, bajo cada día, zona horaria de casa, calendarios del
-  teléfono, exportar e importar `.ics`, recordatorios, borrar caducados, Conexión IPC con Gateway Hub, temas.
+  teléfono, exportar e importar `.ics` (importar siempre pregunta antes de guardar), recordatorios, borrar caducados, Conexión IPC con Gateway Hub, temas.
 - **Widgets** «Próximos eventos» y «Hoy»; accesos directos Nuevo evento y Agenda; otras apps pueden pedir «añadir
   evento».
 - **Herramientas para Arka (IPC firmado):** lectura `calendar_events`, `calendar_day`, `calendar_holidays`,
   `calendar_calendars`, `calendar_lunar_day`, `calendar_week_number`, `calendar_important_days`,
   `calendar_reminders_next`, `calendar_ics_export`; con escritura `calendar_event_create`, `calendar_event_update`,
-  `calendar_event_move`, `reminder_snooze` y `calendar_event_delete`, que **solo pregunta**: borra la persona en el
-  teléfono.
+  `calendar_event_move`, `reminder_snooze` (cambiar o mover uno que se repite exige decir qué veces) y
+  `calendar_event_delete`, que **solo pregunta**: borra la persona en el teléfono.
 - **Resumen para Inicio:** la tarjeta «Hoy en tu calendario» en la pantalla «Hoy» de Inicio.
 - Sin anuncios ni estadísticas; sin permiso de internet ni de contactos.
 
-APK: [`android/Calendario-1.0.0.apk`](android/Calendario-1.0.0.apk) (`com.zirakusa.calendario`, firmado con la clave de
-depuración del entorno de compilación: si tenías 0.8.0 con otra firma, hay que desinstalarla antes; ver `CHANGELOG.md`).
+APK: [`android/Calendario-1.0.0.apk`](android/Calendario-1.0.0.apk) (`com.zirakusa.calendario`), firmado con la clave
+de depuración del entorno de compilación, distinta de la de 0.8.0: **hay que desinstalar 0.8.0 antes, y con ello se
+pierden los eventos, días importantes y ajustes propios de Calendario** (0.8.0 no sabe exportar: pide antes a Arka la
+lista con `calendar_events` o apúntalos). No se pierden los eventos de los calendarios del teléfono. La protección del
+IPC con Arka depende de esa clave. Detalles en `CHANGELOG.md`.
+
+Licencia: Apache 2.0 ([`LICENSE`](LICENSE)).
 
 ## Compilar y probar
 

@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.CalendarContract
+import android.provider.OpenableColumns
 import android.provider.Settings as AndroidSettings
 import android.text.format.DateFormat
 import android.widget.Toast
@@ -30,6 +31,7 @@ import com.zirakusa.calendario.ui.AppActions
 import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.CalendarApp
 import com.zirakusa.calendario.ui.Page
+import com.zirakusa.calendario.ui.PendingImport
 import com.zirakusa.calendario.ui.screens.EditorActions
 import com.zirakusa.calendario.ui.screens.SettingsActions
 import com.zirakusa.calendario.ui.theme.CalColors
@@ -75,7 +77,9 @@ class MainActivity : ComponentActivity() {
                 fullScreenOn = ::fullScreenAllowed, openFullScreen = ::openFullScreenSettings),
             settings = SettingsActions(onPhone = ::phoneCalendars, exportIcs = { exportFile.launch("calendario.ics") },
                 importIcs = { importFile.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/octet-stream", "text/plain")) }),
-            answerDelete = { key, yes -> AiDeletes.answer(this, key, yes); state.pendingDeletes = AiDeletes.pending(this); state.reload() })
+            answerDelete = { key, yes -> AiDeletes.answer(this, key, yes); state.pendingDeletes = AiDeletes.pending(this); state.reload() },
+            imported = { n, simplified -> state.page = Page.MAIN
+                toast(resources.getQuantityString(R.plurals.imported, n, n) + if (simplified > 0) " " + resources.getQuantityString(R.plurals.imported_simplified, simplified, simplified) else "") })
         setContent {
             CalTheme(state.themeMode, state.accent) {
                 val light = CalColors.isLight
@@ -161,13 +165,17 @@ class MainActivity : ComponentActivity() {
         toast(resources.getQuantityString(R.plurals.exported, events.size, events.size))
     }.onFailure { toast(getString(R.string.ics_error)) }
 
+    /** An .ics (chosen in Ajustes or opened from another app) is only read here: «¿Importar…?» asks before anything is saved. */
     private fun import(uri: Uri) = runCatching {
         val text = contentResolver.openInputStream(uri)!!.use { it.readBytes().take(MAX_ICS).toByteArray().decodeToString() }
         val read = Ics.parse(text, ZoneId.systemDefault())
-        val n = state.import(read.events)
         state.page = Page.MAIN
-        toast(resources.getQuantityString(R.plurals.imported, n, n) + if (read.simplified > 0) " " + resources.getQuantityString(R.plurals.imported_simplified, read.simplified, read.simplified) else "")
+        state.pendingImport = PendingImport(read.events, read.simplified, fileName(uri))
     }.onFailure { toast(getString(R.string.ics_error)) }
+
+    private fun fileName(uri: Uri): String = runCatching {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "calendario.ics"
 
     /** After saving an event: ask for notifications (Android 13+), which carry the reminders. */
     private fun askNotifications() {

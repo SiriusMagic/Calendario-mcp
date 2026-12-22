@@ -4,10 +4,17 @@
 > (Robolectric, sin dispositivo): alarmas, notificaciones, pantalla completa, widgets, calendarios del teléfono y
 > archivos `.ics` solo se han visto en pruebas. Avisa de lo que falle.
 
-**Antes de actualizar:** este APK está firmado con otra clave que el 0.8.0, así que Android pedirá **desinstalar la
-versión anterior**, y con ella se borran los eventos guardados en el teléfono. El 0.8.0 no sabe exportar: antes de
-desinstalarlo pide a Arka «lista mis eventos de este año» (`calendar_events`) o apúntalos; en 1.0.0 puedes recrearlos
-o, desde ahora, guardar una copia con **Ajustes › Copia de tus eventos › Exportar (.ics)**.
+## Firma y reinstalación
+Este APK está firmado con la clave de depuración de este entorno (SHA-256 `63:C0:40:4F…:86:CD`), que **no es la de
+0.8.0** (`34:B8:87:16…:82:D4`). Por eso Android pedirá **desinstalar Calendario 0.8.0 una vez** antes de instalar 1.0.0.
+- **Se pierden** los eventos, días importantes y ajustes propios de Calendario (viven dentro de la app). El 0.8.0 no
+  sabe exportar: antes de desinstalarlo pide a Arka «lista mis eventos de este año» (`calendar_events`) o apúntalos, y
+  recréalos en 1.0.0. Desde 1.0.0 puedes guardar una copia con **Ajustes › Copia de tus eventos › Exportar (.ics)**.
+- **No se pierden** los eventos de los calendarios del teléfono (son de Android y sus cuentas) ni los `.ics` exportados.
+- **La protección del IPC depende de esa clave:** la conexión con Arka y el resumen para Inicio usan permisos de firma,
+  que solo obtienen apps firmadas con la misma clave. Al ser la clave de depuración del entorno de compilación, protege
+  igual que la de cualquier app hermana compilada aquí, pero no más: quien tenga esa clave puede firmar una app que
+  Android trate como de la familia.
 
 Cada función con su frase para Arka (la IA usa la herramienta MCP entre paréntesis):
 
@@ -24,7 +31,11 @@ Cada función con su frase para Arka (la IA usa la herramienta MCP entre parént
   (`repeat_until`), «10 sesiones de fisio» (`repeat_count`).
 - **Cambiar o eliminar un evento que se repite pregunta qué cambia:** solo este, este y los siguientes, o todos. «Mueve
   solo el yoga del día 16 a las 20:00» (`calendar_event_update`, `scope: this`). Nueva herramienta
-  `calendar_event_update` para cambiar cualquier campo.
+  `calendar_event_update` para cambiar cualquier campo. Para un evento que se repite, la IA **tiene que** decir el
+  alcance (`scope`): sin él, la herramienta responde con error y no cambia nada.
+- **Mover (posponer) un evento** a otro día u hora, con su duración. «Pasa el dentista al viernes a las 10»
+  (`calendar_event_move`). En uno que se repite también exige `scope` (`this` con `from_date`, `following` o `all`); al
+  mover la serie, los días saltados y el «hasta» se mueven con ella.
 - **Zona horaria por evento** (buscador de ciudades y regiones) y **zona horaria de casa** en Ajustes: los eventos se
   muestran en la hora de casa. «Llamada a las 9 hora de Madrid» (`calendar_event_create`, `zone`).
 - **Color por evento** (12 colores propios o el del calendario) y **color por calendario**. «Ponlo en verde»
@@ -46,8 +57,9 @@ Cada función con su frase para Arka (la IA usa la herramienta MCP entre parént
 - **Evento rápido:** mantener pulsado un día abre «Nuevo evento» con título, color y calendario; «Más opciones» abre el
   editor completo. Por IA: `calendar_event_create`.
 - **Varios días:** un evento largo muestra «día 2 de 3» en cada día.
-- **Importar y exportar `.ics`** (Ajustes › Copia de tus eventos, y abrir un `.ics` desde Archivos). Lo que Calendario
-  no sabe repetir se importa como un solo evento y lo dice. «Hazme una copia de mi calendario» (`calendar_ics_export`).
+- **Importar y exportar `.ics`** (Ajustes › Copia de tus eventos, y abrir un `.ics` desde Archivos u otra app).
+  Importar **siempre pregunta** «¿Importar N eventos de archivo.ics?» con los primeros eventos, y no guarda nada hasta
+  «Importar». Lo que Calendario no sabe repetir se importa como un solo evento y lo dice. «Hazme una copia de mi calendario» (`calendar_ics_export`).
   Importar no tiene herramienta: lo elige la persona con el selector de archivos de Android.
 - **Widgets:** «Próximos eventos» (lista) y «Hoy» (compacto, con «+N más»). **Accesos directos** al mantener el icono:
   Nuevo evento y Agenda. Sin herramienta MCP: son cosas de la pantalla de inicio.
@@ -61,6 +73,16 @@ Cada función con su frase para Arka (la IA usa la herramienta MCP entre parént
   y `color`. Siguen llegando solo a Arka por IPC firmado.
 - **También:** Días importantes vacío dice qué va ahí y trae «Añadir día importante»; Buscar sin escribir explica qué
   se puede buscar; en el editor, si el fin queda antes del inicio, lo dice debajo de «Fin».
+
+**Sin herramienta MCP, con el motivo:**
+- **Zona horaria de casa:** es cómo la persona ve su calendario; la IA ya recibe las horas en esa zona y puede dar
+  `zone` a cada evento.
+- **Color y visibilidad de cada calendario:** son preferencias de pantalla; la IA las lee en `calendar_calendars` (con
+  `shown` y `color`) pero no las cambia, para que no oculte calendarios a la persona.
+- **«Día n de m»:** es una etiqueta de pantalla; la IA tiene el inicio y el fin de cada evento.
+- **Días importantes vacío, Buscar sin escribir y el aviso de fin antes del inicio:** son textos de ayuda de la
+  pantalla. La IA tiene `calendar_important_days`, `calendar_events` con `query`, y las herramientas de crear y cambiar
+  rechazan un fin antes del inicio con `BAD_ARGUMENT`.
 
 **Permisos nuevos y por qué:**
 - `READ_CALENDAR` / `WRITE_CALENDAR`: solo si enciendes «Calendarios del teléfono»; se piden en ese momento con una

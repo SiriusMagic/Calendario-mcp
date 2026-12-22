@@ -73,6 +73,8 @@ class CalState(values: KeyValues, private val today: () -> LocalDate = LocalDate
     var zonePicker by mutableStateOf<ZoneTarget?>(null)
     /** «Nuevo evento rápido» on a long-pressed day. */
     var quickDay by mutableStateOf<LocalDate?>(null)
+    /** An .ics read but not saved yet: it waits for «Importar». */
+    var pendingImport by mutableStateOf<PendingImport?>(null)
     /** Deletions the AI asked for, waiting for a yes (the activity fills it). */
     var pendingDeletes by mutableStateOf<List<PendingDelete>>(emptyList())
     var version by mutableIntStateOf(0); private set
@@ -223,7 +225,12 @@ class CalState(values: KeyValues, private val today: () -> LocalDate = LocalDate
     fun changeAccent(next: Accent) { accent = next; settings.accent = next.name }
 
     /** «Importar»: saves what an .ics brought, as new events of Calendario. Returns how many. */
+    /** «Importar» in the question: only now are the events saved. */
+    fun confirmImport(): Int { val p = pendingImport ?: return 0; pendingImport = null; return import(p.events) }
     fun import(list: List<Event>): Int { list.forEach { store.save(it.copy(id = 0, calendar = Event.LOCAL)) }; changed(); return list.size }
     /** «Exportar»: Calendario's own events. */
     fun ownEvents(): List<Event> = store.list()
 }
+
+/** The events of an .ics file waiting for the person's «Importar»; [simplified] repetitions became single events. */
+data class PendingImport(val events: List<Event>, val simplified: Int, val file: String)

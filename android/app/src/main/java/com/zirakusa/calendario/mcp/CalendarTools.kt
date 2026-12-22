@@ -69,7 +69,7 @@ object CalendarTools {
         .put("required", JSONArray(required)).put("additionalProperties", false)
     private fun prop(type: String, description: String) = JSONObject().put("type", type).put("description", description)
     private fun enum(values: List<String>, description: String) = JSONObject().put("type", "string").put("enum", JSONArray(values)).put("description", description)
-    private val scopeProp = enum(Scope.entries.map { it.key }, "For a repeating event: this (only that day), following (that day and after) or all (default).")
+    private val scopeProp = enum(Scope.entries.map { it.key }, "Required for a repeating event: this (only that day), following (that day and after) or all.")
     private val eventProps = arrayOf(
         "time" to prop("string", "HH:MM start, 24 h; omit for all day."),
         "end_date" to prop("string", "YYYY-MM-DD, the last day (default the first)."), "end_time" to prop("string", "HH:MM end."),
@@ -109,7 +109,7 @@ object CalendarTools {
             "«Día importante» (birthday, anniversary): all day and every year.", true,
             schema(listOf("title", "date"), "title" to prop("string", "Up to ${Event.TITLE_MAX} characters."),
                 "date" to prop("string", "YYYY-MM-DD, the first day."), *eventProps, "important" to prop("boolean", "A «Día importante»."))),
-        Tool("calendar_event_update", "Changes an event: only the fields given. For a repeating event, «scope» and «date» (the day of the time " +
+        Tool("calendar_event_update", "Changes an event: only the fields given. A repeating event needs «scope», and «date» (the day of the time " +
             "being changed) say which times change.", true,
             schema(listOf("id"), "id" to prop("integer", "The event's id (from calendar_events)."), "scope" to scopeProp,
                 "date" to prop("string", "YYYY-MM-DD, the day of the time to change (needed with scope this or following)."),
@@ -120,9 +120,11 @@ object CalendarTools {
             schema(listOf("id"), "id" to prop("integer", "The event's id (from calendar_events)."), "scope" to scopeProp,
                 "date" to prop("string", "YYYY-MM-DD, the day of the time (with scope this or following)."))),
         Tool("calendar_event_move", "Moves (postpones) an event to another day and, optionally, another start time. It keeps " +
-            "its length, repetition, reminders, place and notes.", true,
+            "its length, repetition, reminders, place and notes. For a repeating event «scope» is required: this (only the time " +
+            "of «from_date»), following (that time and the later ones) or all (every time moves by the same days).", true,
             schema(listOf("id", "date"), "id" to prop("integer", "The event's id (from calendar_events)."),
-                "date" to prop("string", "YYYY-MM-DD, the new first day."), "time" to prop("string", "HH:MM new start, 24 h; omit to keep it."))),
+                "date" to prop("string", "YYYY-MM-DD, the new day of the time being moved."), "time" to prop("string", "HH:MM new start, 24 h; omit to keep it."),
+                "scope" to scopeProp, "from_date" to prop("string", "YYYY-MM-DD, the day of the time being moved (repeating events; default the first)."))),
         Tool("reminder_snooze", "Snoozes the reminder of an event's time for 10 minutes (as «Posponer» on the phone).", true,
             schema(listOf("id"), "id" to prop("integer", "The event's id."), "date" to prop("string", "YYYY-MM-DD, the day of that time (default today)."))),
     )
@@ -158,13 +160,7 @@ object CalendarTools {
             "calendar_ics_export" -> JSONObject().put("count", data.events().size).put("ics", com.zirakusa.calendario.data.Ics.export(data.events()))
             "calendar_event_create" -> JSONObject().put("event", describe(data.save(create(args)), null))
             "calendar_event_update" -> ExtraTools.update(args, data)
-            "calendar_event_move" -> {
-                val id = id(args)
-                val day = date(args, "date")!!; val at = time(args, "time")
-                val e = data.find(id) ?: throw ToolFailure("NOT_FOUND", "No event with id $id.")
-                if (at != null && e.allDay) throw ToolFailure("BAD_ARGUMENT", "An all-day event has no time; give only «date».")
-                JSONObject().put("event", describe(data.save(move(e, day, at)), null))
-            }
+            "calendar_event_move" -> ExtraTools.move(args, data)
             "reminder_snooze" -> {
                 val e = data.find(id(args)) ?: throw ToolFailure("NOT_FOUND", "No event with id ${id(args)}.")
                 if (e.isSystem) throw ToolFailure("BAD_ARGUMENT", "The phone's calendars remind their own events; only Calendario's can be snoozed here.")

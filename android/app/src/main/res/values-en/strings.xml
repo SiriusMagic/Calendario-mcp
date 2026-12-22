@@ -95,7 +95,7 @@
     <string name="views">Views</string>
     <string name="week_numbers">Show week numbers</string>
     <string name="year">Year</string>
-    <string name="privacy_text">Calendario has no ads, no analytics and no internet permission. Your events and important days are kept only on this phone, out of cloud backups. Holidays and the lunar and Islamic calendars are worked out on the phone. Only if you turn on “Phone calendars” and grant the calendar permission does Calendario read and write the calendars of the phone’s accounts (what Android syncs with those accounts depends on them). Exporting or importing .ics uses only the file you pick. Only if you turn on the IPC connection with Gateway Hub can Arka (signed by the same developer) read your events and create or change them; to delete, it always asks for your yes on the phone.</string>
+    <string name="privacy_text">Calendario has no ads, no analytics and no internet permission. Your events and important days are kept only on this phone, out of cloud backups. Holidays and the lunar and Islamic calendars are worked out on the phone. Only if you turn on “Phone calendars” and grant the calendar permission does Calendario read and write the calendars of the phone’s accounts (what Android syncs with those accounts depends on them). Exporting or importing .ics uses only the file you pick, and importing always asks before saving. Uninstalling deletes Calendario’s own events and settings, not those in the phone’s calendars nor exported .ics files. Only if you turn on the IPC connection with Gateway Hub can Arka (signed by the same developer) read your events and create or change them; to delete, it always asks for your yes on the phone.</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
     <string name="mcp_status_off">Off</string>
     <plurals name="days_left">
@@ -200,6 +200,15 @@
         <item quantity="one">%1$d event exported</item>
         <item quantity="other">%1$d events exported</item>
     </plurals>
+    <plurals name="import_question">
+        <item quantity="one">Import %1$d event from %2$s?</item>
+        <item quantity="other">Import %1$d events from %2$s?</item>
+    </plurals>
+    <plurals name="import_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+    <string name="import_yes">Import</string>
     <plurals name="imported">
         <item quantity="one">%1$d event imported</item>
         <item quantity="other">%1$d events imported</item>
