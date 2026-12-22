@@ -44,15 +44,18 @@ class McpHandler(private val tokens: () -> List<Token>, private val data: Calend
                 .put("capabilities", JSONObject().put("tools", JSONObject().put("listChanged", false)))
                 .put("serverInfo", JSONObject().put("name", "calendario").put("title", "Calendario").put("version", version))
                 .put("instructions", "The phone's calendar (Calendario). calendar_events lists events between two dates (repeating events expanded), " +
-                    "calendar_day gives one day with its events and holidays, calendar_holidays the national holidays of a year. With a " +
-                    "read-and-write token the AI can also create and delete events (calendar_event_create, calendar_event_delete). " +
-                    "Dates are YYYY-MM-DD and times HH:MM, 24 h, local to the phone. " +
+                    "calendar_day gives one day, calendar_holidays the national holidays, calendar_calendars the calendars shown, " +
+                    "calendar_lunar_day the Chinese lunar date, calendar_week_number the week, calendar_important_days birthdays and " +
+                    "anniversaries, calendar_reminders_next the next reminders and calendar_ics_export an .ics copy. With write access the " +
+                    "AI can create, change (calendar_event_update, with scope this/following/all for repeating events), move and snooze " +
+                    "(reminder_snooze); calendar_event_delete only asks: the person confirms on the phone. " +
+                    "Dates are YYYY-MM-DD and times HH:MM, 24 h, in the zone the phone shows. " +
                     "Errors carry a code (structuredContent.error.code).")
                 .put("_meta", JSONObject().put(TOKEN_META, JSONObject().put("name", token.name).put("kind", "redirect").put("mode", token.access.key)))
             "ping" -> JSONObject()
             "tools/list" -> JSONObject().put("tools", JSONArray(CalendarTools.available(token.access).map {
                 JSONObject().put("name", it.name).put("description", it.description).put("inputSchema", it.schema)
-                    .put("annotations", JSONObject().put("readOnlyHint", !it.write).put("destructiveHint", false))
+                    .put("annotations", JSONObject().put("readOnlyHint", !it.write).put("destructiveHint", it.name == "calendar_event_update"))
             }))
             "tools/call" -> call(params, token)
             "resources/list" -> JSONObject().put("resources", JSONArray())
