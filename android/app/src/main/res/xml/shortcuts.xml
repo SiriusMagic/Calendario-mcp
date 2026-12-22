@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long press on the icon: «Nuevo evento» and «Agenda». -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new_event" android:enabled="true" android:icon="@drawable/ic_shortcut_new"
+        android:shortcutShortLabel="@string/shortcut_new" android:shortcutLongLabel="@string/new_event">
+        <intent android:action="com.zirakusa.calendario.action.NEW_EVENT" android:targetPackage="com.zirakusa.calendario"
+            android:targetClass="com.zirakusa.calendario.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="agenda" android:enabled="true" android:icon="@drawable/ic_shortcut_agenda"
+        android:shortcutShortLabel="@string/view_agenda" android:shortcutLongLabel="@string/view_agenda">
+        <intent android:action="com.zirakusa.calendario.action.SHOW_AGENDA" android:targetPackage="com.zirakusa.calendario"
+            android:targetClass="com.zirakusa.calendario.MainActivity" />
+    </shortcut>
+</shortcuts>

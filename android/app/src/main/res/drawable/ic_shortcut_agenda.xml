@@ -1,0 +1,6 @@
+<!-- Shortcut «Agenda»: three lines with dots (own drawing). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FF3E63DD" android:pathData="M24,2a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M14,15h3v3h-3zM20,15h14v3H20zM14,22.5h3v3h-3zM20,22.5h14v3H20zM14,30h3v3h-3zM20,30h14v3H20z" />
+</vector>
