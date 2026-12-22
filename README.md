@@ -28,7 +28,9 @@ Reloj: tu IA (Claude, ChatGPT…) puede **leer y crear tus eventos** por MCP.
   `calendar_calendars`, `calendar_lunar_day`, `calendar_week_number`, `calendar_important_days`,
   `calendar_reminders_next`, `calendar_ics_export`; con escritura `calendar_event_create`, `calendar_event_update`,
   `calendar_event_move`, `reminder_snooze` (cambiar o mover uno que se repite exige decir qué veces) y
-  `calendar_event_delete`, que **solo pregunta**: borra la persona en el teléfono.
+  `calendar_event_delete`, que **solo pregunta**: borra la persona en el teléfono. Crear, cambiar, mover y posponer sí
+  ocurren sin tocar el teléfono, como en toda la familia, con estos límites: la conexión IPC está apagada de fábrica,
+  solo responde a una app con la firma de Arka, escribir necesita un token de escritura y borrar siempre pregunta.
 - **Resumen para Inicio:** la tarjeta «Hoy en tu calendario» en la pantalla «Hoy» de Inicio.
 - Sin anuncios ni estadísticas; sin permiso de internet ni de contactos.
 

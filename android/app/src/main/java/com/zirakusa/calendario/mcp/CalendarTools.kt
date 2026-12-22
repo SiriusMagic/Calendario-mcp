@@ -25,7 +25,6 @@ interface CalendarData {
     fun events(): List<Event>
     /** Adds ([Event.id] 0) or replaces an event (Calendario's or, with [Event.calendar], the phone's); returns it with its id. */
     fun save(event: Event): Event
-    fun delete(id: Long): Boolean
     /** Whether Ecuador's holidays are shown. */
     fun holidays(): Boolean
     fun today(): LocalDate = LocalDate.now()
@@ -41,7 +40,10 @@ interface CalendarData {
         CalendarInfo(Calendars.HOLIDAYS, "Ecuador holidays", holidays(), false))
     /** The first day of the week the person uses. */
     fun firstDay(): DayOfWeek = DayOfWeek.MONDAY
-    /** Asks the person, on the phone, to confirm a deletion. Nothing is deleted here. */
+    /**
+     * Asks the person, on the phone, to confirm a deletion. Nothing is deleted here: on purpose there is no delete in this
+     * interface, so no tool can remove an event without the person's «Borrar» (AiDeletes applies the answer).
+     */
     fun askDelete(e: Event, day: LocalDate?, scope: Scope): PendingDelete
     /** «Posponer»: the reminder of the time [day] of [e] comes back in ten minutes; returns when. */
     fun snooze(e: Event, day: LocalDate): LocalDateTime

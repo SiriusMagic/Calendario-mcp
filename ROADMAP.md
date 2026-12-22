@@ -11,7 +11,7 @@
 - Widget del mes.
 
 ## Diferencia declarada
-- **«Borrar eventos caducados» no toca las series que se repiten** mientras les queden veces por delante (aunque sus
+- **«Borrar todos los eventos caducados» no toca las series que se repiten** mientras les queden veces por delante (aunque sus
   primeras veces ya pasaran): solo borra eventos sueltos ya terminados y series que terminaron del todo. Quitar las
   veces pasadas de una serie cambiaría su primer día y su cuenta de veces; se deja así a propósito.
 

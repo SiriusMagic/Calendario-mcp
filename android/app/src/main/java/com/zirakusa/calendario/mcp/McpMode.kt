@@ -16,7 +16,6 @@ import com.zirakusa.calendario.data.Calendar
 import com.zirakusa.calendario.data.Calendars
 import com.zirakusa.calendario.data.Occurrence
 import com.zirakusa.calendario.data.PendingDelete
-import com.zirakusa.calendario.data.PhoneEvents
 import com.zirakusa.calendario.data.Remind
 import com.zirakusa.calendario.data.Scope
 import com.zirakusa.calendario.data.TimeView
@@ -74,7 +73,6 @@ class LiveData(private val context: Context) : CalendarData {
     override fun events() = store.list()
     override fun save(event: Event) = (if (event.isSystem) phone.save(event) ?: throw ToolFailure("NOT_ALLOWED", "Android did not let Calendario change that calendar.")
         else store.save(event)).also { changed() }
-    override fun delete(id: Long) = (if (PhoneEvents.isSystemId(id)) phone.delete(id) else store.delete(id)).also { if (it) changed() }
     override fun holidays() = settings.holidays
     override fun view() = TimeView(ZoneId.systemDefault(), settings.homeZone?.let { ZoneId.of(it) } ?: ZoneId.systemDefault())
     override fun between(from: LocalDate, to: LocalDate): List<Occurrence> {

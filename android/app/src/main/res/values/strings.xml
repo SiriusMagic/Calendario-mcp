@@ -30,7 +30,7 @@
     <string name="day">Día</string>
     <string name="delete_event">Eliminar evento</string>
     <string name="delete_expired">Borrar todos los eventos caducados</string>
-    <string name="delete_expired_text">Se eliminan los eventos de una sola vez que ya terminaron. Los que se repiten y los días importantes se quedan.</string>
+    <string name="delete_expired_text">Se eliminan los eventos que ya terminaron: los de una sola vez y las repeticiones que llegaron a su fin. Las que siguen repitiéndose y los días importantes se quedan.</string>
     <string name="deleted_expired">Eventos eliminados: %1$d</string>
     <string name="ecuador">Ecuador</string>
     <string name="edit_title">Editar</string>

@@ -69,8 +69,11 @@ Cada función con su frase para Arka (la IA usa la herramienta MCP entre parént
   «Borrar» / «No borrar», y la misma pregunta al abrir Calendario. Caduca en un día. «Borra el dentista del jueves».
 - **Herramientas nuevas:** `calendar_calendars`, `calendar_lunar_day`, `calendar_week_number`,
   `calendar_important_days`, `calendar_reminders_next`, `calendar_ics_export` (lectura); `calendar_event_update`,
-  `reminder_snooze` (escritura). Crear y cambiar aceptan `reminders`, `alarm`, `repeat_until`, `repeat_count`, `zone`
+  `reminder_snooze` (escritura), y `calendar_event_move` (ya existía sin anunciarse; ahora exige `scope` en los que se
+  repiten). Crear y cambiar aceptan `reminders`, `alarm`, `repeat_until`, `repeat_count`, `zone`
   y `color`. Siguen llegando solo a Arka por IPC firmado.
+- **Borrar todos los eventos caducados:** su texto ahora dice lo que hace: borra los eventos de una sola vez ya
+  terminados y las repeticiones que llegaron a su fin; las que siguen repitiéndose y los días importantes se quedan.
 - **También:** Días importantes vacío dice qué va ahí y trae «Añadir día importante»; Buscar sin escribir explica qué
   se puede buscar; en el editor, si el fin queda antes del inicio, lo dice debajo de «Fin».
 
@@ -83,6 +86,19 @@ Cada función con su frase para Arka (la IA usa la herramienta MCP entre parént
 - **Días importantes vacío, Buscar sin escribir y el aviso de fin antes del inicio:** son textos de ayuda de la
   pantalla. La IA tiene `calendar_important_days`, `calendar_events` con `query`, y las herramientas de crear y cambiar
   rechazan un fin antes del inicio con `BAD_ARGUMENT`.
+- **Ir a una fecha** y las **vistas Año, Mes, Semana y Agenda:** son formas de mirar la pantalla; la IA consulta
+  cualquier fecha o rango con `calendar_day` y `calendar_events`.
+- **Borrar todos los eventos caducados:** borra muchos eventos de una vez, y la IA nunca borra sin el «Borrar» de la
+  persona en el teléfono; queda solo en Ajustes.
+- **Ajustes** (Temas, Pantalla inmersiva, Idioma, Opiniones y sugerencias, Agitar para reportar, Sobre Calendario,
+  primer día de la semana, línea bajo cada día, interruptor de Recordatorios): son preferencias de la persona sobre su
+  propia pantalla y sus avisos, y la IA no las cambia. El primer día de la semana se lee en `calendar_week_number`
+  (`first_day`), y el día lunar en `calendar_lunar_day`.
+
+**Qué puede hacer Arka sin que toques nada:** crear, cambiar, mover eventos y posponer avisos por IPC se acepta como
+diseño de la familia, con estos límites: la conexión IPC con Gateway Hub está **apagada de fábrica**; solo responde a
+una app con **la firma de Arka**; las escrituras necesitan un **token de escritura**; y **borrar siempre pregunta** en el
+teléfono (el código de las herramientas ni siquiera tiene una forma de borrar).
 
 **Permisos nuevos y por qué:**
 - `READ_CALENDAR` / `WRITE_CALENDAR`: solo si enciendes «Calendarios del teléfono»; se piden en ese momento con una

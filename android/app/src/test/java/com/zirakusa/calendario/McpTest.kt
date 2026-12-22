@@ -37,7 +37,6 @@ class McpTest {
         var snoozes = listOf<Snooze>()
         override fun events() = store.list()
         override fun save(event: Event) = store.save(event)
-        override fun delete(id: Long) = store.delete(id)
         override fun holidays() = shown
         override fun today(): LocalDate = LocalDate.of(2026, 11, 21)
         override fun now(): LocalDateTime = LocalDateTime.of(2026, 11, 21, 10, 0)

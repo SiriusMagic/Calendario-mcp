@@ -30,7 +30,7 @@
     <string name="day">Day</string>
     <string name="delete_event">Delete event</string>
     <string name="delete_expired">Delete all past events</string>
-    <string name="delete_expired_text">One-time events that already ended are deleted. Repeating events and important days stay.</string>
+    <string name="delete_expired_text">Events that already ended are deleted: one-time events and repetitions that reached their end. Those still repeating and important days stay.</string>
     <string name="deleted_expired">Events deleted: %1$d</string>
     <string name="ecuador">Ecuador</string>
     <string name="edit_title">Edit</string>
