@@ -80,14 +80,14 @@ class CalendarMathTest {
     }
 
     @Test fun reminders() {
-        val meeting = Event(1, "Reunión", start = t(11, 23, 9), reminder = 10)
+        val meeting = Event(1, "Reunión", start = t(11, 23, 9), reminders = listOf(10))
         val birthday = Event.important(d(12, 2), "Cumpleaños").copy(id = 2)
-        val dayBefore = Event(3, "Médico", start = t(11, 24, 15), reminder = 1440)
-        val none = Event(4, "Nada", start = t(11, 23, 10), reminder = Event.NO_REMINDER)
+        val dayBefore = Event(3, "Médico", start = t(11, 24, 15), reminders = listOf(1440))
+        val none = Event(4, "Nada", start = t(11, 23, 10), reminders = emptyList())
         val all = listOf(meeting, birthday, dayBefore, none)
         assertEquals(t(11, 23, 8, 50), Remind.next(all, t(11, 21, 6)))
         val due = Remind.due(all, t(11, 23, 8, 0), t(11, 24, 16))
-        assertEquals(listOf(t(11, 23, 8, 50), t(11, 23, 15)), due.map { it.second })
+        assertEquals(listOf(t(11, 23, 8, 50), t(11, 23, 15)), due.map { it.at })
         assertEquals(t(12, 2, 9), Remind.next(all, t(11, 25, 0)))                                                 // birthday that morning
         assertEquals(t(12, 2, 9, y = 2027), Remind.next(listOf(birthday), t(12, 3, 0)))                           // next year
         assertNull(Remind.next(listOf(none), t(11, 1, 0)))

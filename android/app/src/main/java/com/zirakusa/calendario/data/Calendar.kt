@@ -8,48 +8,55 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import java.time.temporal.IsoFields
 
-/** One time an event happens: the day it starts and its start and end then. */
-data class Occurrence(val event: Event, val start: LocalDateTime, val end: LocalDateTime) {
+/**
+ * One time an event happens, in the zone it is shown in: its start and end then. [origin] is the day of the series it
+ * comes from, in the event's own zone (what «solo este» and «este y los siguientes» cut at).
+ */
+data class Occurrence(val event: Event, val start: LocalDateTime, val end: LocalDateTime, val origin: LocalDate = start.toLocalDate()) {
     val day: LocalDate get() = start.toLocalDate()
-    val lastDay: LocalDate get() = day.plusDays(event.extraDays)
+    val lastDay: LocalDate get() = if (event.allDay) day.plusDays(event.extraDays) else maxOf(day, end.minusNanos(1).toLocalDate())
     fun covers(date: LocalDate) = !date.isBefore(day) && !date.isAfter(lastDay)
+    /** «(2/3)» for an event over several days: which of its days [date] is, and how many. */
+    fun dayOf(date: LocalDate): Pair<Int, Int>? {
+        val total = ChronoUnit.DAYS.between(day, lastDay).toInt() + 1
+        return if (total < 2 || !covers(date)) null else ChronoUnit.DAYS.between(day, date).toInt() + 1 to total
+    }
 }
 
 /** When events happen and how the months and weeks are laid out. Pure. */
 object Calendar {
-    /** Whether a repetition of [e] starts on [day]. Monthly on the 31st skips shorter months; yearly on 29 Feb, other years. */
-    fun startsOn(e: Event, day: LocalDate): Boolean {
-        val first = e.firstDay
-        if (day.isBefore(first)) return false
-        return when (e.recur) {
-            Recur.NONE -> day == first
-            Recur.DAILY -> true
-            Recur.WEEKLY -> day.dayOfWeek == first.dayOfWeek
-            Recur.MONTHLY -> day.dayOfMonth == first.dayOfMonth
-            Recur.YEARLY -> day.dayOfMonth == first.dayOfMonth && day.month == first.month
-        }
-    }
+    /** Whether a repetition of [e] starts on [day] (its end and the days taken out included). */
+    fun startsOn(e: Event, day: LocalDate): Boolean = Recurrence.startsOn(e, day)
 
-    /** Every occurrence that touches the days [from]..[to] (both included), by start. */
-    fun between(events: List<Event>, from: LocalDate, to: LocalDate): List<Occurrence> {
+    /**
+     * Every occurrence that touches the days [from]..[to] (both included), by start. With [view], timed events written
+     * in another zone are moved to the zone shown; without it, times stay as written.
+     */
+    fun between(events: List<Event>, from: LocalDate, to: LocalDate, view: TimeView? = null): List<Occurrence> {
         if (to.isBefore(from)) return emptyList()
-        val length = { e: Event -> ChronoUnit.MINUTES.between(e.start, e.end) }
         return events.flatMap { e ->
-            var day = maxOf(e.firstDay, from.minusDays(e.extraDays))
+            val zone = view?.let { if (e.allDay) null else e.zoneOr(it.phone).takeIf { z -> z != it.display } }
+            // Another zone can move a time a day either way: look one day wider, then keep what touches the range.
+            val (a, b) = if (zone == null) from to to else from.minusDays(1) to to.plusDays(1)
+            val length = ChronoUnit.MINUTES.between(e.start, e.end)
+            val last = Recurrence.lastStart(e)
+            var day = maxOf(e.firstDay, a.minusDays(e.extraDays))
+            val stop = if (last == null) b else minOf(b, last)
             val out = ArrayList<Occurrence>()
-            while (!day.isAfter(to)) {
-                if (startsOn(e, day)) {
+            while (!day.isAfter(stop)) {
+                if (Recurrence.startsOn(e, day, last)) {
                     val s = day.atTime(e.start.toLocalTime())
-                    out += Occurrence(e, s, s.plusMinutes(length(e)))
+                    out += if (zone == null) Occurrence(e, s, s.plusMinutes(length), day)
+                    else Occurrence(e, Zones.shift(s, zone, view!!.display), Zones.shift(s.plusMinutes(length), zone, view.display), day)
                 }
-                day = if (e.recur == Recur.NONE) to.plusDays(1) else day.plusDays(1)
+                day = if (e.recur == Recur.NONE) stop.plusDays(1) else day.plusDays(1)
             }
-            out
+            if (zone == null) out else out.filter { !it.lastDay.isBefore(from) && !it.day.isAfter(to) }
         }.sortedWith(compareBy<Occurrence>({ it.day }, { !it.event.allDay }, { it.start }, { it.event.id }))
     }
 
     /** What is on [date]: events that cover it (all-day first, then by time). */
-    fun on(events: List<Event>, date: LocalDate) = between(events, date, date).filter { it.covers(date) }
+    fun on(events: List<Event>, date: LocalDate, view: TimeView? = null) = between(events, date, date, view).filter { it.covers(date) }
 
     /** The days of [month] in weeks starting on [firstDay]; null where the week has days of other months. */
     fun weeks(month: YearMonth, firstDay: DayOfWeek): List<List<LocalDate?>> {
@@ -66,6 +73,10 @@ object Calendar {
 
     /** ISO week number («Mostrar los números de la semana»). */
     fun weekNumber(day: LocalDate) = day.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+
+    /** The week number when weeks start on [firstDay]: ISO's rule for Monday, else the week holding 1 January is the first. */
+    fun weekNumber(day: LocalDate, firstDay: DayOfWeek): Int =
+        if (firstDay == DayOfWeek.MONDAY) weekNumber(day) else day.get(java.time.temporal.WeekFields.of(firstDay, 1).weekOfWeekBasedYear())
 
     /** Days from [today] to the next time [e] happens (0 = today), for «Días importantes»; null if never again. */
     fun daysUntil(e: Event, today: LocalDate): Long? =
@@ -111,21 +122,3 @@ object Holidays {
     }
 }
 
-/** When reminders are due. Pure. */
-object Remind {
-    /** The moment [o] is reminded, or null when it has no reminder. */
-    fun at(o: Occurrence): LocalDateTime? {
-        val e = o.event
-        if (e.reminder < 0) return null
-        val base = if (e.allDay) o.day.atTime(Event.ALL_DAY_HOUR, 0) else o.start
-        return base.minusMinutes(e.reminder.toLong())
-    }
-
-    /** Reminders due after [after] and up to [upTo] (both as the phone's local time), in order. */
-    fun due(events: List<Event>, after: LocalDateTime, upTo: LocalDateTime): List<Pair<Occurrence, LocalDateTime>> =
-        Calendar.between(events, after.toLocalDate(), upTo.toLocalDate().plusDays(2))
-            .mapNotNull { o -> at(o)?.let { o to it } }.filter { it.second.isAfter(after) && !it.second.isAfter(upTo) }.sortedBy { it.second }
-
-    /** The next reminder after [after], looking a year ahead. */
-    fun next(events: List<Event>, after: LocalDateTime): LocalDateTime? = due(events, after, after.plusDays(370)).firstOrNull()?.second
-}
