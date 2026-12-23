@@ -75,7 +75,6 @@ class Settings(private val kv: KeyValues) {
     /** «Posponer»: the snoozed reminders waiting (JSON, see Remind). */
     var snoozes: String? get() = kv.get("snoozes"); set(v) = kv.put("snoozes", v)
     /** Deletions the AI asked for, waiting for the person to confirm on the phone (JSON, see Deletions). */
-    var pendingDeletes: String? get() = kv.get("pending_deletes"); set(v) = kv.put("pending_deletes", v)
     var accent: String? get() = kv.get("accent"); set(v) = kv.put("accent", v)
 }
 

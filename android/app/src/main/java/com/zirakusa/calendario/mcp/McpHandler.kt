@@ -46,9 +46,12 @@ class McpHandler(private val tokens: () -> List<Token>, private val data: Calend
                 .put("instructions", "The phone's calendar (Calendario). calendar_events lists events between two dates (repeating events expanded), " +
                     "calendar_day gives one day, calendar_holidays the national holidays, calendar_calendars the calendars shown, " +
                     "calendar_lunar_day the Chinese lunar date, calendar_week_number the week, calendar_important_days birthdays and " +
-                    "anniversaries, calendar_reminders_next the next reminders and calendar_ics_export an .ics copy. With write access the " +
-                    "AI can create, change (calendar_event_update, with scope this/following/all for repeating events), move and snooze " +
-                    "(reminder_snooze); calendar_event_delete only asks: the person confirms on the phone. " +
+                    "anniversaries, calendar_reminders_next the next reminders and calendar_ics_export an .ics copy. With write access " +
+                    "calendar_event_create acts at once (up to 40 in ten minutes; one with a web or mail address only asks). calendar_event_update, " +
+                    "calendar_event_move, calendar_event_delete (with scope this/following/all for repeating events) and reminder_snooze only " +
+                    "ASK (needs_confirmation): the person reads it in Calendario and decides there (CANNOT_ASK when notifications are off, TOO_MANY " +
+                    "when several wait). Never say it is done. Codes, passwords, cards and accounts come as •••• and then «hidden» is true: the " +
+                    "person reads them in Calendario; never ask for them. " +
                     "Dates are YYYY-MM-DD and times HH:MM, 24 h, in the zone the phone shows. " +
                     "Errors carry a code (structuredContent.error.code).")
                 .put("_meta", JSONObject().put(TOKEN_META, JSONObject().put("name", token.name).put("kind", "redirect").put("mode", token.access.key)))

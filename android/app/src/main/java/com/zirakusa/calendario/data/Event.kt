@@ -27,6 +27,7 @@ enum class Recur(val key: String) {
  * - [skip]: days of the series taken out («solo este» deleted or edited apart).
  * - [color]: its own colour (ARGB), or null for its calendar's.
  * - [calendar]: [LOCAL] (this phone's own store) or the id of a calendar of the phone (Android's calendar provider).
+ * - [byArka]: Arka created it (it says so on the phone), whoever changed it later.
  * - [rule]: for the phone's events, their repetition as written there (RRULE); never stored by Calendario.
  */
 data class Event(
@@ -35,7 +36,7 @@ data class Event(
     val reminders: List<Int> = listOf(10), val location: String = "", val notes: String = "",
     val until: LocalDate? = null, val count: Int? = null, val skip: Set<LocalDate> = emptySet(),
     val zone: String? = null, val color: Int? = null, val alarm: Boolean = false, val calendar: Long = LOCAL,
-    val rule: String? = null,
+    val rule: String? = null, val byArka: Boolean = false,
 ) {
     val firstDay: LocalDate get() = start.toLocalDate()
     /** The end comes before the start: the editor marks «Fin» and saving moves it (see CalState.saveDraft). */
@@ -58,6 +59,7 @@ data class Event(
         .put("location", location).put("notes", notes).put("alarm", alarm)
         .apply {
             until?.let { put("until", it.toString()) }; count?.let { put("count", it) }; zone?.let { put("zone", it) }; color?.let { put("color", it) }
+            if (byArka) put("byArka", true)
             if (skip.isNotEmpty()) put("skip", JSONArray(skip.sorted().map { it.toString() }))
         }
 
@@ -90,7 +92,7 @@ data class Event(
                 until = o.optString("until").takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
                 count = if (o.has("count")) o.optInt("count").takeIf { it in 1..MAX_COUNT } else null,
                 skip = skip?.toSet() ?: emptySet(), zone = o.optString("zone").takeIf { it.isNotEmpty() },
-                color = if (o.has("color")) o.optInt("color") else null, alarm = o.optBoolean("alarm"))
+                color = if (o.has("color")) o.optInt("color") else null, alarm = o.optBoolean("alarm"), byArka = o.optBoolean("byArka"))
         }.getOrNull()
 
         /** A new «Días importantes»: all day, every year, reminded that morning. */

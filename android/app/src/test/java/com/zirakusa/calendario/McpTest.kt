@@ -3,11 +3,12 @@ package com.zirakusa.calendario
 import com.zirakusa.calendario.data.Event
 import com.zirakusa.calendario.data.EventStore
 import com.zirakusa.calendario.data.MapValues
-import com.zirakusa.calendario.data.Deletions
-import com.zirakusa.calendario.data.PendingDelete
 import com.zirakusa.calendario.data.Recur
 import com.zirakusa.calendario.data.Remind
-import com.zirakusa.calendario.data.Scope
+import com.zirakusa.calendario.data.NoPhone
+import com.zirakusa.calendario.data.Writes
+import com.zirakusa.calendario.mcp.CalendarTools
+import com.zirakusa.calendario.mcp.Confirm
 import com.zirakusa.calendario.data.Snooze
 import java.time.LocalDate
 import com.zirakusa.calendario.mcp.Access
@@ -33,16 +34,14 @@ class McpTest {
     private val store = EventStore(MapValues())
     private val data = object : CalendarData {
         var shown = true
-        val asks = ArrayList<PendingDelete>()
+        val asks = ArrayList<Confirm>()
         var snoozes = listOf<Snooze>()
         override fun events() = store.list()
-        override fun save(event: Event) = store.save(event)
+        override fun add(event: Event) = store.save(event)
         override fun holidays() = shown
         override fun today(): LocalDate = LocalDate.of(2026, 11, 21)
         override fun now(): LocalDateTime = LocalDateTime.of(2026, 11, 21, 10, 0)
-        override fun askDelete(e: Event, day: LocalDate?, scope: Scope): PendingDelete =
-            Deletions.ask(asks, e, day, scope, now()).second.also { asks += it }
-        override fun snooze(e: Event, day: LocalDate): LocalDateTime { snoozes = Remind.snooze(snoozes, e.id, day, now()); return snoozes.last().at }
+        override fun ask(confirm: Confirm) = asks.add(confirm)
         override fun snoozes() = snoozes
     }
     private val writer = Token("cld_" + "w".repeat(40), Access.WRITE)
@@ -63,6 +62,18 @@ class McpTest {
         tool(name, args).also { assertFalse(it.toString(), it.optBoolean("isError")) }.getJSONObject("structuredContent")
     private fun code(name: String, args: JSONObject = JSONObject(), token: Token = writer) = tool(name, args, token).also { assertTrue(it.optBoolean("isError")) }
         .getJSONObject("structuredContent").getJSONObject("error").getString("code")
+    /**
+     * An asking tool: the answer promises nothing and nothing changed; then the person's yes, as Calendario does it.
+     * «events»: what was written, described as the tools do.
+     */
+    private fun yes(name: String, args: JSONObject = JSONObject()): JSONObject {
+        val before = store.list() to data.snoozes
+        assertTrue(ok(name, args).getBoolean("needs_confirmation")); assertEquals(before, store.list() to data.snoozes)
+        val c = data.asks.removeAt(data.asks.lastIndex); val plan = CalendarTools.plan(c.tool, c.args, data)
+        if (c.tool == "reminder_snooze") data.snoozes = Remind.snooze(data.snoozes, plan.before!!.id, plan.day, data.now())
+        val saved = Writes.apply(plan.change, store, NoPhone).map { CalendarTools.describe(it, null, com.zirakusa.calendario.data.Veil()) }
+        return JSONObject().put("events", JSONArray(saved)).apply { if (saved.size == 1) put("event", saved[0]) }
+    }
     private fun names(token: Token) = rpc(token, "tools/list").getJSONArray("tools").let { t -> (0 until t.length()).map { t.getJSONObject(it).getString("name") } }
 
     @Test fun listsTheTools() {
@@ -96,15 +107,14 @@ class McpTest {
         val imp = ok("calendar_event_create", JSONObject().put("title", "Aniversario").put("date", "2015-06-14").put("important", true)).getJSONObject("event")
         assertEquals("important", imp.getString("kind")); assertEquals("yearly", imp.getString("repeat"))
         // Postponed: another day and time, the same hour long; without «time» it keeps its hour.
-        val moved = ok("calendar_event_move", JSONObject().put("id", e.getLong("id")).put("date", "2026-11-27").put("time", "10:00")).getJSONObject("event")
+        val moved = yes("calendar_event_move", JSONObject().put("id", e.getLong("id")).put("date", "2026-11-27").put("time", "10:00")).getJSONObject("event")
         assertEquals("2026-11-27T10:00", moved.getString("start")); assertEquals("2026-11-27T11:00", moved.getString("end")); assertEquals(e.getLong("id"), moved.getLong("id"))
-        assertEquals("2026-11-28T10:00", ok("calendar_event_move", JSONObject().put("id", e.getLong("id")).put("date", "2026-11-28")).getJSONObject("event").getString("start"))
+        assertEquals("2026-11-28T10:00", yes("calendar_event_move", JSONObject().put("id", e.getLong("id")).put("date", "2026-11-28")).getJSONObject("event").getString("start"))
         assertEquals("BAD_ARGUMENT", code("calendar_event_move", JSONObject().put("id", all.getLong("id")).put("date", "2026-12-21").put("time", "09:00")))
-        assertEquals("2026-12-28", ok("calendar_event_move", JSONObject().put("id", all.getLong("id")).put("date", "2026-12-21")).getJSONObject("event").getString("end"))
+        assertEquals("2026-12-28", yes("calendar_event_move", JSONObject().put("id", all.getLong("id")).put("date", "2026-12-21")).getJSONObject("event").getString("end"))
         // Deleting only asks: the event stays until the person says yes on the phone.
-        val asked = ok("calendar_event_delete", JSONObject().put("id", e.getLong("id")))
-        assertTrue(asked.getBoolean("pending")); assertEquals(e.getLong("id"), data.asks.single().eventId)
-        assertEquals(5, store.list().size)
+        assertEquals(5, store.list().size); yes("calendar_event_delete", JSONObject().put("id", e.getLong("id")))
+        assertEquals(4, store.list().size); assertTrue(store.list().none { it.id == e.getLong("id") })
     }
 
     @Test fun badArgumentsAreRefused() {
@@ -174,30 +184,32 @@ class McpTest {
 
     @Test fun updateScopesAndSnooze() {
         // Only the yoga of 16 Nov at 20:00: the series skips that day, a single event takes it.
-        val one = ok("calendar_event_update", JSONObject().put("id", 1).put("scope", "this").put("date", "2026-11-16").put("time", "20:00")).getJSONArray("events")
+        val one = yes("calendar_event_update", JSONObject().put("id", 1).put("scope", "this").put("date", "2026-11-16").put("time", "20:00")).getJSONArray("events")
         assertEquals(2, one.length()); assertEquals("2026-11-16T20:00", one.getJSONObject(1).getString("start")); assertEquals("none", one.getJSONObject(1).getString("repeat"))
         assertEquals(listOf("2026-11-09T18:00", "2026-11-16T20:00", "2026-11-23T18:00"),
             ok("calendar_events", JSONObject().put("from", "2026-11-09").put("to", "2026-11-23").put("query", "yoga")).getJSONArray("events").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("start") } })
         // From 30 Nov on, in another place and with two reminders, three more times.
-        val following = ok("calendar_event_update", JSONObject().put("id", 1).put("scope", "following").put("date", "2026-11-30").put("location", "Gimnasio")
+        val following = yes("calendar_event_update", JSONObject().put("id", 1).put("scope", "following").put("date", "2026-11-30").put("location", "Gimnasio")
             .put("reminders", JSONArray(listOf(15, 60))).put("repeat_count", 3)).getJSONArray("events")
         assertEquals("2026-11-29", following.getJSONObject(0).getString("repeat_until"))
         val next = following.getJSONObject(1)
         assertEquals("Gimnasio", next.getString("location")); assertEquals(3, next.getInt("repeat_count")); assertEquals(JSONArray(listOf(15, 60)).toString(), next.getJSONArray("reminders").toString())
         // All: the title, colour and zone of the whole series.
-        val all = ok("calendar_event_update", JSONObject().put("id", 1).put("scope", "all").put("title", "Yoga suave").put("color", "#30A46C").put("zone", "America/Guayaquil")).getJSONArray("events")
+        val all = yes("calendar_event_update", JSONObject().put("id", 1).put("scope", "all").put("title", "Yoga suave").put("color", "#30A46C").put("zone", "America/Guayaquil")).getJSONArray("events")
         assertEquals("Yoga suave", all.getJSONObject(0).getString("title")); assertEquals("#30A46C", all.getJSONObject(0).getString("color"))
         assertEquals("2026-11-02T18:00", all.getJSONObject(0).getString("start"))
         val created = ok("calendar_event_create", JSONObject().put("title", "Clase").put("date", "2026-12-01").put("time", "08:00").put("repeat", "daily")
             .put("repeat_until", "2026-12-05").put("reminders", JSONArray(listOf(5, 30))).put("alarm", true)).getJSONObject("event")
         assertTrue(created.getBoolean("alarm")); assertEquals("2026-12-05", created.getString("repeat_until"))
         assertEquals(5, ok("calendar_events", JSONObject().put("from", "2026-12-01").put("to", "2026-12-31").put("query", "clase")).getInt("total"))
-        val snoozed = ok("reminder_snooze", JSONObject().put("id", 1).put("date", "2026-11-23"))
-        assertEquals("2026-11-21T10:10", snoozed.getString("at"))
+        yes("reminder_snooze", JSONObject().put("id", 1).put("date", "2026-11-23"))
+        assertEquals("2026-11-21T10:10", data.snoozes.single().at.toString())
         assertTrue(ok("calendar_reminders_next", JSONObject().put("count", 20)).getJSONArray("reminders").getJSONObject(0).getBoolean("snoozed"))
         // A repeating event: deleting one day only asks too.
-        val ask = ok("calendar_event_delete", JSONObject().put("id", 1).put("scope", "this").put("date", "2026-11-09"))
-        assertEquals("this", ask.getString("scope")); assertEquals(LocalDate.of(2026, 11, 9), data.asks.last().day)
+        val size = store.list().size
+        yes("calendar_event_delete", JSONObject().put("id", 1).put("scope", "this").put("date", "2026-11-09"))
+        assertEquals(size, store.list().size); assertTrue(LocalDate.of(2026, 11, 9) in store.list().first { it.id == 1L }.skip)
+        assertEquals("BAD_ARGUMENT", code("calendar_event_delete", JSONObject().put("id", 1)))                          // never the whole series by default
     }
 
     @Test fun repeatingEventsNeedScope() {
@@ -210,22 +222,22 @@ class McpTest {
         assertEquals("NOT_FOUND", code("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10").put("scope", "this").put("from_date", "2026-11-10")))
         assertEquals(before, store.list())
         // This: only the yoga of 9 Nov goes to Tuesday 10; the series skips the 9th.
-        val one = ok("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10").put("scope", "this").put("from_date", "2026-11-09")).getJSONArray("events")
+        val one = yes("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-10").put("scope", "this").put("from_date", "2026-11-09")).getJSONArray("events")
         assertEquals("2026-11-10T18:00", one.getJSONObject(1).getString("start")); assertEquals("none", one.getJSONObject(1).getString("repeat"))
         assertEquals(setOf(LocalDate.of(2026, 11, 9)), store.list().first { it.id == 1L }.skip)
         // All, by two days: the skipped day and «hasta» move with the times, so the same time stays skipped.
         store.save(store.list().first { it.id == 1L }.copy(until = LocalDate.of(2026, 12, 28)))
-        val all = ok("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-04").put("scope", "all")).getJSONObject("event")
+        val all = yes("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-04").put("scope", "all")).getJSONObject("event")
         assertEquals("2026-11-04T18:00", all.getString("start")); assertEquals("2026-12-30", all.getString("repeat_until"))
         assertEquals(setOf(LocalDate.of(2026, 11, 11)), store.list().first { it.id == 1L }.skip)
         // Following, from 25 Nov, to Thursday 26: the old series ends on the 24th, the new one keeps its skipped days shifted.
-        val following = ok("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-26").put("scope", "following").put("from_date", "2026-11-25")).getJSONArray("events")
+        val following = yes("calendar_event_move", JSONObject().put("id", 1).put("date", "2026-11-26").put("scope", "following").put("from_date", "2026-11-25")).getJSONArray("events")
         assertEquals("2026-11-24", following.getJSONObject(0).getString("repeat_until"))
         assertEquals("2026-11-26T18:00", following.getJSONObject(1).getString("start")); assertEquals("2026-12-31", following.getJSONObject(1).getString("repeat_until"))
         // Single events need no scope; nothing was ever deleted or asked.
         val single = ok("calendar_event_create", JSONObject().put("title", "Dentista").put("date", "2026-11-24").put("time", "15:30")).getJSONObject("event").getLong("id")
-        assertEquals("Muela", ok("calendar_event_update", JSONObject().put("id", single).put("notes", "Muela")).getJSONObject("event").getString("notes"))
-        assertEquals("2026-11-25T15:30", ok("calendar_event_move", JSONObject().put("id", single).put("date", "2026-11-25")).getJSONObject("event").getString("start"))
+        assertEquals("Muela", yes("calendar_event_update", JSONObject().put("id", single).put("notes", "Muela")).getJSONObject("event").getString("notes"))
+        assertEquals("2026-11-25T15:30", yes("calendar_event_move", JSONObject().put("id", single).put("date", "2026-11-25")).getJSONObject("event").getString("start"))
         assertEquals("BAD_ARGUMENT", code("calendar_event_update", JSONObject().put("id", 2).put("notes", "Pastel")))  // a «Día importante» repeats too
         assertTrue(data.asks.isEmpty())
     }
@@ -240,21 +252,35 @@ class McpTest {
         assertTrue(Token.secret().startsWith("cld_"))
     }
 
-    /** Arka runs the tools through the signed IPC door (`familia` › hub): only Arka, only with the switch on, no public link. */
+    /** Arka runs the tools through the signed IPC door (`familia` › hub): only Arka, only signed, only while the person lets it, no public link. */
     @Test fun arkaRunsToolsOverIpc() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         com.zirakusa.calendario.mcp.McpMode.load(app)
         val list = JSONObject(com.zirakusa.calendario.mcp.McpMode.local("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!!)
         assertTrue(list.getJSONObject("result").getJSONArray("tools").length() > 0)
-        com.zirakusa.familia.hub.HubIpc.load(app)
-        fun ask(method: String, arka: Boolean = true) = com.zirakusa.familia.hub.HubIpc.answer(method,
-            android.os.Bundle().apply { putString("request", """{"jsonrpc":"2.0","id":2,"method":"tools/list"}""") }, arka, "com.zirakusa.gatewayhub", run = { com.zirakusa.calendario.mcp.McpMode.local(it) })
-        com.zirakusa.familia.hub.HubIpc.enable(false)
+        val hub = com.zirakusa.familia.hub.HubIpc
+        hub.load(app)
+        val key = ByteArray(32) { 7 }
+        var n = 0
+        fun ask(method: String, arka: Boolean = true, signed: Boolean = true): android.os.Bundle {
+            val request = """{"jsonrpc":"2.0","id":2,"method":"tools/list"}"""; val at = System.currentTimeMillis()
+            val session = com.zirakusa.familia.hub.HubSession
+            val nonce = session.encode(ByteArray(16) { (n + it).toByte() }.also { n++ })
+            return hub.answer(method, android.os.Bundle().apply {
+                putString("request", request); putString("key", session.encode(key))
+                if (signed) { putString("nonce", nonce); putLong("at", at); putString("mac", session.encode(session.hmac(key, session.request(nonce, at, request)))) }
+            }, arka, "com.zirakusa.gatewayhub", run = { com.zirakusa.calendario.mcp.McpMode.local(it) })
+        }
+        hub.enable(false)
         assertEquals("NOT_SAME_DEVELOPER", ask("tool", arka = false).getString("error"))
         assertEquals("IPC_OFF", ask("tool").getString("error"))
-        com.zirakusa.familia.hub.HubIpc.enable(true)
+        assertEquals("NEEDS_PERSON", ask("connect").getString("error")); assertFalse(hub.enabled)               // Arka can't switch it on
+        hub.enable(true)
+        assertEquals("NO_SESSION", ask("tool").getString("error"))
+        assertTrue(ask("handshake").getBoolean("ok"))
+        assertTrue(ask("tool", signed = false).getString("error") != null)                                        // never unsigned
         assertEquals(2, JSONObject(ask("tool").getString("response")!!).getInt("id"))
         assertEquals("IPC_ONLY", ask("link").getString("error"))
-        com.zirakusa.familia.hub.HubIpc.enable(false)
+        hub.enable(false)
     }
 }

@@ -10,19 +10,15 @@ import com.zirakusa.calendario.data.Event
 import com.zirakusa.calendario.data.EventStore
 import com.zirakusa.calendario.data.Settings
 import com.zirakusa.calendario.data.SharedValues
-import com.zirakusa.calendario.AiDeletes
 import com.zirakusa.calendario.SystemCalendar
 import com.zirakusa.calendario.data.Calendar
 import com.zirakusa.calendario.data.Calendars
 import com.zirakusa.calendario.data.Occurrence
-import com.zirakusa.calendario.data.PendingDelete
 import com.zirakusa.calendario.data.Remind
-import com.zirakusa.calendario.data.Scope
 import com.zirakusa.calendario.data.TimeView
 import com.zirakusa.calendario.data.Writes
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.WeekFields
 
@@ -46,15 +42,20 @@ object McpMode {
         // The old Modo MCP kept a hub token, the relay key and the device id here: gone with it.
         p.edit { listOf("arka", "relay", "device", "redirect", "tokens", "enabled").forEach(::remove) }
         data = LiveData(app)
+        // 1.0.0 asked for deletions with «Borrar» in the notification, which another app could press: gone, and what waited with it.
+        app.getSharedPreferences("calendario", Context.MODE_PRIVATE).edit { remove("pending_deletes") }
+        app.getSystemService(android.app.NotificationManager::class.java)?.deleteNotificationChannel("ai_deletes")
     }
 
     private var data: CalendarData? = null
+    /** One handler for every IPC call, so its 120-a-minute window holds across calls (a new one each time would reset it). */
+    private val handler by lazy { McpHandler({ listOf(token) }, data!!, BuildConfig.VERSION_NAME) }
 
     /** One JSON-RPC request from Arka (through [HubLinkProvider]). Null before [load]. */
     fun local(body: String): String? {
-        val d = data ?: return null
+        if (data == null) return null
         return kotlinx.coroutines.runBlocking {
-            McpHandler({ listOf(token) }, d, BuildConfig.VERSION_NAME).handle("POST", "/mcp", mapOf("Authorization" to "Bearer ${token.secret}"), emptyMap(), body).body
+            handler.handle("POST", "/mcp", mapOf("Authorization" to "Bearer ${token.secret}"), emptyMap(), body).body
         }
     }
 
@@ -62,7 +63,7 @@ object McpMode {
 
 /**
  * The real events for the tools: the same preferences as the screens, plus the phone's calendars when the person allowed
- * them; every change reschedules reminders and is shown. Deleting only asks the person (see AiDeletes).
+ * them; a new event reschedules reminders and is shown. Anything else only asks the person ([AskNotes]).
  */
 class LiveData(private val context: Context) : CalendarData {
     private val values = SharedValues(context)
@@ -71,8 +72,7 @@ class LiveData(private val context: Context) : CalendarData {
     private val main = Handler(Looper.getMainLooper())
     private val settings get() = Settings(values)
     override fun events() = store.list()
-    override fun save(event: Event) = (if (event.isSystem) phone.save(event) ?: throw ToolFailure("NOT_ALLOWED", "Android did not let Calendario change that calendar.")
-        else store.save(event)).also { changed() }
+    override fun add(event: Event) = store.save(event.copy(id = 0, calendar = Event.LOCAL)).also { changed() }
     override fun holidays() = settings.holidays
     override fun view() = TimeView(ZoneId.systemDefault(), settings.homeZone?.let { ZoneId.of(it) } ?: ZoneId.systemDefault())
     override fun between(from: LocalDate, to: LocalDate): List<Occurrence> {
@@ -89,8 +89,18 @@ class LiveData(private val context: Context) : CalendarData {
             CalendarInfo(Calendars.HOLIDAYS, "Ecuador holidays", settings.holidays && Calendars.HOLIDAYS !in hidden, false)) +
             phone.calendars().map { CalendarInfo(Calendars.system(it.id), it.name, Calendars.system(it.id) !in hidden, it.writable, it.account, it.color) }
     }
-    override fun askDelete(e: Event, day: LocalDate?, scope: Scope): PendingDelete = AiDeletes.ask(context, e, day, scope)
-    override fun snooze(e: Event, day: LocalDate): LocalDateTime { Reminders.snooze(context, e.id, day); return snoozes().last { it.eventId == e.id }.at }
+    override fun ask(confirm: Confirm) = AskNotes.post(context, confirm)
     override fun snoozes() = Remind.parseSnoozes(settings.snoozes)
+
+    private val made = ArrayDeque<Long>()
+    /** At most [CREATE_MAX] new events every ten minutes. */
+    override fun mayCreate(): Boolean = synchronized(made) {
+        val at = android.os.SystemClock.elapsedRealtime()
+        while (made.isNotEmpty() && at - made.first() >= PendingAsks.WINDOW_MS) made.removeFirst()
+        if (made.size >= CREATE_MAX) false else made.add(at)
+    }
+
     private fun changed() { Reminders.sync(context); main.post { McpMode.onChanged() } }
+
+    companion object { const val CREATE_MAX = 40 }
 }

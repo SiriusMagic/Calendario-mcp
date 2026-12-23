@@ -1,7 +1,6 @@
 package com.zirakusa.calendario
 
 import com.zirakusa.calendario.data.Calendar
-import com.zirakusa.calendario.data.Deletions
 import com.zirakusa.calendario.data.Event
 import com.zirakusa.calendario.data.EventStore
 import com.zirakusa.calendario.data.Ics
@@ -150,12 +149,8 @@ class SeriesZonesTest {
         assertTrue(Ics.parse("no es un calendario", ZoneId.of("UTC")).events.isEmpty())
     }
 
-    @Test fun pendingDeletionsAndWidgets() {
+    @Test fun widgets() {
         val now = t(11, 21, 10)
-        val (list, ask) = Deletions.ask(emptyList(), weekly, d(11, 9), Scope.THIS, now)
-        assertEquals(1, ask.key); assertEquals(list, Deletions.parse(Deletions.write(list), now))
-        assertTrue(Deletions.parse(Deletions.write(list), now.plusHours(25)).isEmpty())       // a day later the ask is gone
-        assertEquals(1, Deletions.ask(list, weekly, d(11, 9), Scope.ALL, now).first.size)     // the same again replaces it
         val occ = Calendar.between(listOf(weekly, Event(2, "Ya pasó", start = t(11, 21, 8), end = t(11, 21, 9)), Event(3, "Hoy", allDay = true,
             start = d(11, 21).atStartOfDay(), end = d(11, 21).atStartOfDay())), d(11, 21), d(11, 30))
         assertEquals(listOf("Hoy", "Yoga"), Widgets.upcoming(occ, now, 2).map { it.event.title })

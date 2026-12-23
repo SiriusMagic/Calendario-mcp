@@ -49,7 +49,7 @@ class AlarmActivity : ComponentActivity() {
         setContent {
             CalTheme(settings.theme?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.BLACK,
                 settings.accent?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: Accent.ROJO) {
-                AlarmScreen(event.title.ifBlank { getString(R.string.no_title) }, Reminders.whenText(o), event.location,
+                AlarmScreen(event.title.ifBlank { getString(R.string.no_title) }, Reminders.whenText(o), listOf(event.location, if (event.byArka) getString(R.string.made_by_arka) else "").filter { it.isNotBlank() }.joinToString(" · "),
                     onSnooze = { Reminders.snooze(this, id, day); finish() }, onStop = { Reminders.dismiss(this, id, day); finish() })
             }
         }

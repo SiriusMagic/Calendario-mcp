@@ -22,11 +22,9 @@ import com.zirakusa.calendario.data.EventStore
 import com.zirakusa.calendario.data.Kind
 import com.zirakusa.calendario.data.MapValues
 import com.zirakusa.calendario.data.Occurrence
-import com.zirakusa.calendario.data.PendingDelete
 import com.zirakusa.calendario.data.PhoneCalendar
 import com.zirakusa.calendario.data.PhoneEvents
 import com.zirakusa.calendario.data.Recur
-import com.zirakusa.calendario.data.Scope
 import com.zirakusa.calendario.data.Settings
 import com.zirakusa.calendario.data.TimeView
 import com.zirakusa.calendario.ui.AppActions
@@ -50,7 +48,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** The screens of 1.0.0: editor rows, scope questions, quick event, calendars, lunar line, alarm, the AI's delete ask. */
+/** The screens of 1.0.0: editor rows, scope questions, quick event, calendars, lunar line, alarm. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "es-w411dp-h891dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -165,15 +163,9 @@ class NewScreensTest {
         compose.onNodeWithText("1448", substring = true).assertExists()
     }
 
-    @Test fun aiDeleteAskAndSettings() {
-        val state = state()
-        var answer: Pair<Int, Boolean>? = null
-        state.pendingDeletes = listOf(PendingDelete(3, 1, "Dentista", null, Scope.ALL, LocalDateTime.of(2026, 11, 21, 9, 0)))
-        show(state, AppActions(answerDelete = { k, yes -> answer = k to yes; state.pendingDeletes = emptyList() }))
-        compose.onNodeWithText("Arka pidió borrar «Dentista» (todos). ¿Lo borras?").assertExists()
-        shot("ai-delete")
-        compose.onNodeWithText("No borrar").performClick()
-        assertEquals(3 to false, answer)
+    /** The AI's questions are in [AsksTest]. */
+    @Test fun newSettings() {
+        val state = state(); show(state)
         state.page = Page.SETTINGS
         compose.onNodeWithText("Lunar chino").performScrollTo().performClick()
         assertEquals(AltCalendar.CHINESE, state.altCalendar)

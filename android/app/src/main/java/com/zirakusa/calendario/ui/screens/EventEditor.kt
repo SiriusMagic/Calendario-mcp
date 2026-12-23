@@ -71,6 +71,7 @@ import java.time.LocalDateTime
             KindChip(stringResource(R.string.important_days), important, Violet) { state.changeKind(Kind.IMPORTANT) }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (e.byArka) Text(stringResource(R.string.made_by_arka), Modifier.padding(horizontal = 8.dp), color = CalColors.Muted, fontSize = 15.sp)
             if (readOnly) Text(stringResource(R.string.read_only), Modifier.padding(horizontal = 8.dp), color = CalColors.Muted, fontSize = 15.sp)
             Group { Field(e.title, stringResource(if (important) R.string.important_name else R.string.my_event), Event.TITLE_MAX) { t -> state.change { it.copy(title = t) } } }
             Group {
@@ -103,7 +104,7 @@ import java.time.LocalDateTime
             Box(Modifier.navigationBarsPadding().padding(bottom = 24.dp))
         }
     }
-    state.ask?.let { AskDialog(state, it) }
+    state.ask?.let { ScopeDialog(state, it) }
 }
 
 @Composable fun zoneLabel(zone: String?): String = zone?.let { zoneText(it) } ?: stringResource(R.string.zone_phone, zoneText(java.time.ZoneId.systemDefault().id))

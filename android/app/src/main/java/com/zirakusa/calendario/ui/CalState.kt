@@ -18,7 +18,6 @@ import com.zirakusa.calendario.data.KeyValues
 import com.zirakusa.calendario.data.Kind
 import com.zirakusa.calendario.data.NoPhone
 import com.zirakusa.calendario.data.Occurrence
-import com.zirakusa.calendario.data.PendingDelete
 import com.zirakusa.calendario.data.PhoneCalendar
 import com.zirakusa.calendario.data.PhoneEvents
 import com.zirakusa.calendario.data.Recur
@@ -75,8 +74,20 @@ class CalState(values: KeyValues, private val today: () -> LocalDate = LocalDate
     var quickDay by mutableStateOf<LocalDate?>(null)
     /** An .ics read but not saved yet: it waits for «Importar». */
     var pendingImport by mutableStateOf<PendingImport?>(null)
-    /** Deletions the AI asked for, waiting for a yes (the activity fills it). */
-    var pendingDeletes by mutableStateOf<List<PendingDelete>>(emptyList())
+    /** What an AI asked, to read and decide. */
+    val asks = AskDesk(this)
+    /** Ajustes opens on «Conexión IPC con Gateway Hub» (from the notification Arka's request leaves). */
+    var openHub by mutableStateOf(false)
+    private var opened: Event? = null
+    /** An event is being written and not saved: nothing from outside may close it (it would be lost). */
+    val writing: Boolean get() = page == Page.EDITOR && draft != opened
+
+    /** Writes what the person accepted, where each event lives; false when Android refused some of it. */
+    internal fun apply(change: Change): Boolean {
+        val saved = Writes.apply(change, store, phone)
+        changed()
+        return saved.size == change.save.size && change.delete.all { Writes.find(it, store, phone) == null }
+    }
     var version by mutableIntStateOf(0); private set
 
     var firstDaySetting by mutableStateOf(settings.firstDay); private set
@@ -154,14 +165,14 @@ class CalState(values: KeyValues, private val today: () -> LocalDate = LocalDate
             val hour = if (day == now) (LocalDateTime.now().hour + 1).coerceAtMost(23) else 9
             Event(start = day.atTime(hour, 0), end = day.atTime(hour, 0).plusHours(1))
         }
-        page = Page.EDITOR
+        opened = draft; page = Page.EDITOR
     }
     /** Opens [event] (its first time) in the editor. */
-    fun edit(event: Event) { original = event; editingDay = event.firstDay; draft = event; page = Page.EDITOR }
+    fun edit(event: Event) { original = event; editingDay = event.firstDay; draft = event; opened = event; page = Page.EDITOR }
     /** Opens the time [o] of its event: a repeating one asks, on saving, which times change. */
     fun edit(o: Occurrence) {
         val e = (if (o.event.isSystem) phone.event(o.event.id) else store.get(o.event.id)) ?: o.event
-        original = e; editingDay = o.origin; draft = Series.at(e, o.origin); page = Page.EDITOR
+        original = e; editingDay = o.origin; draft = Series.at(e, o.origin); opened = draft; page = Page.EDITOR
     }
     fun change(f: (Event) -> Event) { draft = draft?.let(f) }
     /** «Evento» ↔ «Días importantes», keeping the title and the day. */
@@ -172,7 +183,7 @@ class CalState(values: KeyValues, private val today: () -> LocalDate = LocalDate
     /** The editor was opened from «Días importantes», so closing it goes back there. */
     var returnToImportant = false
     fun closeEditor() { draft = null; original = null; editingDay = null; ask = null; zonePicker = null
-        page = if (returnToImportant) Page.IMPORTANT else Page.MAIN; returnToImportant = false }
+        page = if (returnToImportant) Page.IMPORTANT else Page.MAIN; returnToImportant = false; asks.resume() }
 
     /** «Guardar». A repeating event being edited first asks which times change ([scope] then answers). */
     fun saveDraft(scope: Scope? = null): Event? {

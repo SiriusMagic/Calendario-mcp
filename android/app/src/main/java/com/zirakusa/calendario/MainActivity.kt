@@ -18,15 +18,21 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import com.zirakusa.calendario.data.Ics
 import com.zirakusa.calendario.data.SharedValues
 import com.zirakusa.calendario.data.View
+import com.zirakusa.calendario.mcp.AskNotes
+import com.zirakusa.calendario.mcp.LiveData
 import com.zirakusa.calendario.mcp.McpMode
+import com.zirakusa.familia.hub.HubAsk
+import com.zirakusa.familia.hub.HubIpc
 import com.zirakusa.calendario.ui.AppActions
 import com.zirakusa.calendario.ui.CalState
 import com.zirakusa.calendario.ui.CalendarApp
@@ -68,7 +74,12 @@ class MainActivity : ComponentActivity() {
         val region = WeekFields.of(resources.configuration.locales[0]).firstDayOfWeek
         state = CalState(SharedValues(this), regionFirstDay = region, onChanged = { Reminders.sync(this) }, phone = SystemCalendar(this))
         McpMode.onChanged = { state.reload() }
-        AiDeletes.onChanged = { state.pendingDeletes = AiDeletes.pending(this); state.reload() }
+        state.asks.run {
+            pending = AskNotes.pending(this@MainActivity); data = LiveData(this@MainActivity)
+            snooze = { p -> Reminders.snooze(this@MainActivity, p.before!!.id, p.day) }
+            onDecided = { id -> AskNotes.cancel(this@MainActivity, id) }
+        }
+        HubIpc.load(this)
         McpMode.load(this)
         Reminders.sync(this)
         open(intent)
@@ -77,11 +88,17 @@ class MainActivity : ComponentActivity() {
                 fullScreenOn = ::fullScreenAllowed, openFullScreen = ::openFullScreenSettings),
             settings = SettingsActions(onPhone = ::phoneCalendars, exportIcs = { exportFile.launch("calendario.ics") },
                 importIcs = { importFile.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/octet-stream", "text/plain")) }),
-            answerDelete = { key, yes -> AiDeletes.answer(this, key, yes); state.pendingDeletes = AiDeletes.pending(this); state.reload() },
             imported = { n, simplified -> state.page = Page.MAIN
                 toast(resources.getQuantityString(R.plurals.imported, n, n) + if (simplified > 0) " " + resources.getQuantityString(R.plurals.imported_simplified, simplified, simplified) else "") })
         setContent {
             CalTheme(state.themeMode, state.accent) {
+                // Arka's questions come as notifications: asked for once, when the person turns the connection on.
+                LaunchedEffect(HubIpc.enabled) {
+                    val prefs = getSharedPreferences("calendario", MODE_PRIVATE)
+                    if (HubIpc.enabled && Build.VERSION.SDK_INT >= 33 && !AskNotes.allowed(this@MainActivity) && !prefs.getBoolean(ASKED_NOTIFICATIONS, false)) {
+                        prefs.edit { putBoolean(ASKED_NOTIFICATIONS, true) }; notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
                 val light = CalColors.isLight
                 SideEffect { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light } }
                 BackHandler(state.page != Page.MAIN || state.showViews || state.view == View.YEAR, ::back)
@@ -94,16 +111,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        HubIpc.refresh()
         state.h24 = DateFormat.is24HourFormat(this)
         state.refreshToday()
         state.reload()
-        state.pendingDeletes = AiDeletes.pending(this)
     }
 
-    /** A reminder, a widget, a shortcut or another app: open a day, the Agenda, a new event (filled in) or an event. */
+    /**
+     * A reminder, a widget, a shortcut or another app: open a day, the Agenda, a new event (filled in) or an event. Any app can send all of
+     * this, so it only opens pages: nothing is saved, answered or turned on without a tap here, and the event being
+     * written stays.
+     */
     private fun open(intent: Intent?) {
         intent ?: return
-        intent.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { state.select(it); state.page = Page.MAIN }
+        intent.getStringExtra(EXTRA_ASK)?.let { state.asks.review(it); return }
+        if (state.writing) return
+        if (HubAsk.opens(intent)) { intent.removeExtra(HubAsk.OPEN); state.closeEditor(); state.openHub = true; state.page = Page.SETTINGS; return }
+        intent.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf(::shown)?.let { state.select(it); state.page = Page.MAIN }
         val data = intent.data
         when (intent.action) {
             ACTION_AGENDA -> { state.goToday(); state.changeView(View.AGENDA); state.page = Page.MAIN }
@@ -113,7 +137,7 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW, Intent.ACTION_EDIT -> when {
                 intent.type?.contains("calendar") == true || data?.lastPathSegment?.endsWith(".ics") == true -> data?.let(::import)
                 data?.authority == CalendarContract.AUTHORITY && data.pathSegments.firstOrNull() == "time" ->
-                    data.lastPathSegment?.toLongOrNull()?.let { state.select(day(it)); state.page = Page.MAIN }
+                    data.lastPathSegment?.toLongOrNull()?.let { day(it) }?.takeIf(::shown)?.let { state.select(it); state.page = Page.MAIN }
                 data?.authority == CalendarContract.AUTHORITY && data.pathSegments.firstOrNull() == "events" ->
                     data.lastPathSegment?.toLongOrNull()?.let { id -> state.phone.event(com.zirakusa.calendario.data.PhoneEvents.SYSTEM_IDS + id)?.let(state::edit) }
             }
@@ -122,8 +146,8 @@ class MainActivity : ComponentActivity() {
 
     /** ACTION_INSERT from another app: the editor opens filled in; nothing is saved until the person taps Guardar. */
     private fun insert(intent: Intent) {
-        val begin = intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, -1).takeIf { it > 0 }
-        val end = intent.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, -1).takeIf { it > 0 }
+        val begin = intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, -1).takeIf { it > 0 && shown(day(it)) }
+        val end = intent.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, -1).takeIf { it > 0 && shown(day(it)) }
         val allDay = intent.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false)
         state.page = Page.MAIN
         begin?.let { state.select(day(it, allDay)) }
@@ -139,6 +163,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Dates of other apps far outside the calendar would make it count forever. */
+    private fun shown(day: LocalDate) = day.year in 1900..2200
     private fun day(millis: Long, utc: Boolean = false): LocalDate = Instant.ofEpochMilli(millis).atZone(if (utc) java.time.ZoneOffset.UTC else ZoneId.systemDefault()).toLocalDate()
 
     private fun back() = when {
@@ -167,11 +193,18 @@ class MainActivity : ComponentActivity() {
 
     /** An .ics (chosen in Ajustes or opened from another app) is only read here: «¿Importar…?» asks before anything is saved. */
     private fun import(uri: Uri) = runCatching {
-        val text = contentResolver.openInputStream(uri)!!.use { it.readBytes().take(MAX_ICS).toByteArray().decodeToString() }
+        val text = contentResolver.openInputStream(uri)!!.use { read(it).decodeToString() }
         val read = Ics.parse(text, ZoneId.systemDefault())
         state.page = Page.MAIN
         state.pendingImport = PendingImport(read.events, read.simplified, fileName(uri))
     }.onFailure { toast(getString(R.string.ics_error)) }
+
+    /** At most [MAX_ICS]: another app chooses the file, and one without end would fill the memory. */
+    private fun read(from: java.io.InputStream): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val part = ByteArray(64 shl 10)
+        while (out.size() < MAX_ICS) { val n = from.read(part, 0, minOf(part.size, MAX_ICS - out.size())); if (n < 0) break; out.write(part, 0, n) }
+        return out.toByteArray()
+    }
 
     private fun fileName(uri: Uri): String = runCatching {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
@@ -207,6 +240,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_DATE = "date"
+        /** What an AI asked, to read and decide ([com.zirakusa.calendario.mcp.PendingAsks]). */
+        const val EXTRA_ASK = "ask"
+        private const val ASKED_NOTIFICATIONS = "asked_notifications"
         const val ACTION_AGENDA = "com.zirakusa.calendario.action.SHOW_AGENDA"
         const val ACTION_TODAY = "com.zirakusa.calendario.action.SHOW_TODAY"
         const val ACTION_NEW = "com.zirakusa.calendario.action.NEW_EVENT"

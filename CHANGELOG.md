@@ -1,3 +1,51 @@
+# Calendario 1.0.1: Arka propone, tú confirmas dentro de Calendario
+
+> **No probado en un teléfono real.** Pasa las pruebas en el ordenador, con eventos inventados y ataques simulados.
+>
+> **Reduce el riesgo, no lo elimina.** Los códigos se reconocen por patrones: una clave que parece una frase normal, sin
+> ninguna palabra que la anuncie («clave», «PIN», «código»…), o escrita de una forma no prevista, puede salir. Los enlaces de
+> reuniones que ya tienes salen tal cual. Una app con permiso de **accesibilidad** puede leer la pantalla y tocar por ti, y
+> una con permiso de **calendario** puede cambiar los calendarios del teléfono sin pasar por aquí: contra eso Calendario no
+> puede hacer nada.
+
+**Lo que pide la IA**
+- **Cambiar, mover, eliminar un evento o posponer su aviso: todo se confirma dentro de Calendario.** Antes, cambiar, mover y
+  posponer pasaban solos, y borrar se confirmaba con un botón en la notificación, que otra app con acceso a notificaciones
+  podía pulsar. Ese botón ya no existe.
+- Ves el evento entero, cómo está y cómo quedará, y qué veces cambia si se repite; los caracteres invisibles se ven como
+  «�». Si algo cambia después de verlo, no se hace nada. Eliminar uno que se repite exige decir qué veces.
+- Si está en un calendario del teléfono, avisa de que se sincroniza y de que sus invitados pueden enterarse.
+- La notificación solo abre Calendario: no tiene botones que actúen ni dice qué evento es. Como mucho 3 peticiones esperando y
+  5 cada diez minutos (`TOO_MANY`); caducan en 15 minutos (antes, un día). Sin notificaciones, la IA no puede pedir nada
+  (`CANNOT_ASK`).
+- **Crear un evento sigue siendo inmediato,** porque no pisa nada y queda solo en este teléfono: lleva la palabra «Arka», también
+  en su aviso y su alarma, y como mucho son 40 cada diez minutos. **Con una dirección web o de correo dentro, también se
+  confirma.** La IA no puede invitar a nadie: no hay herramienta.
+
+**Lo que puede leer**
+- **Título, lugar y comentario pasan por el detector de códigos de SMS:** claves, códigos, tarjetas y cuentas salen como
+  `••••`, y la respuesta lo dice (`hidden`), también en el `.ics` que se le da a la IA. Puede tapar algo que no era secreto; en
+  Calendario lo sigues viendo entero, y el `.ics` que exportas tú va completo.
+- Buscar mira lo mismo que sale: probar cifras no sirve para adivinar un código. La IA no puede reescribir un texto tapado
+  (`HIDDEN_TEXT`).
+- Las líneas que se ven en Inicio también salen tapadas.
+
+**Fallos corregidos**
+- Otra app podía cerrar o cambiar por otro el evento que estabas escribiendo, y se perdía. Ya no.
+- Otra app podía cerrar Calendario mandando una fecha absurda o un archivo `.ics` sin fin.
+- El límite de 120 peticiones por minuto de Arka no llegaba a actuar.
+- Se comprobó que ninguna app puede guardar, cambiar ni borrar un evento sin tu toque: «añadir evento» solo rellena el editor.
+
+**Conexión con Arka**
+- **Solo tú la enciendes, dentro de Calendario** (Ajustes › Conexión IPC con Gateway Hub). Arka solo puede pedirlo con una
+  notificación que abre esa pantalla.
+- **Dura 1, 7 o 30 días** (7 de fábrica). **Al actualizar queda apagada** y la app lo explica una vez. Los borrados que
+  esperaban respuesta se olvidan.
+- **Toda petición va firmada**, siempre. Las versiones de Arka que no firman (0.8.3 y anteriores) dejan de funcionar.
+
+**Lo que pierdes:** un toque más para cada cambio que pida la IA (también posponer), y encender de nuevo la conexión cada
+cierto tiempo. Si usas una app que pinta sobre la pantalla (un filtro de luz azul), esos toques no cuentan mientras esté encima.
+
 # Calendario 1.0.0
 
 > **Nada de esta versión se ha probado en un teléfono real.** Está compilada y pasa las pruebas automáticas

@@ -3,7 +3,9 @@ package com.zirakusa.calendario.mcp
 import com.zirakusa.calendario.data.Calendar
 import com.zirakusa.calendario.data.Calendars
 import com.zirakusa.calendario.data.Event
-import com.zirakusa.calendario.data.PendingDelete
+import com.zirakusa.calendario.data.Change
+import com.zirakusa.calendario.data.Series
+import com.zirakusa.calendario.data.Veil
 import com.zirakusa.calendario.data.Scope
 import com.zirakusa.calendario.data.Snooze
 import com.zirakusa.calendario.data.TimeView
@@ -23,8 +25,8 @@ import java.time.temporal.ChronoUnit
 interface CalendarData {
     /** Calendario's own events. */
     fun events(): List<Event>
-    /** Adds ([Event.id] 0) or replaces an event (Calendario's or, with [Event.calendar], the phone's); returns it with its id. */
-    fun save(event: Event): Event
+    /** Adds a new event to Calendario's own; returns it with its id. */
+    fun add(event: Event): Event
     /** Whether Ecuador's holidays are shown. */
     fun holidays(): Boolean
     fun today(): LocalDate = LocalDate.now()
@@ -41,12 +43,12 @@ interface CalendarData {
     /** The first day of the week the person uses. */
     fun firstDay(): DayOfWeek = DayOfWeek.MONDAY
     /**
-     * Asks the person, on the phone, to confirm a deletion. Nothing is deleted here: on purpose there is no delete in this
-     * interface, so no tool can remove an event without the person's «Borrar» (AiDeletes applies the answer).
+     * Saves the question and shows it on the phone; false when it cannot (notifications off or not allowed). On purpose
+     * there is no delete, change or snooze in this interface: only the person's tap in Calendario does them (AskDesk).
      */
-    fun askDelete(e: Event, day: LocalDate?, scope: Scope): PendingDelete
-    /** «Posponer»: the reminder of the time [day] of [e] comes back in ten minutes; returns when. */
-    fun snooze(e: Event, day: LocalDate): LocalDateTime
+    fun ask(confirm: Confirm): Boolean = false
+    /** Whether the AI may create one more event now (it can't fill the phone). */
+    fun mayCreate(): Boolean = true
     fun snoozes(): List<Snooze> = emptyList()
 }
 
@@ -58,8 +60,9 @@ class ToolFailure(val code: String, message: String) : Exception(message)
 
 /**
  * Calendario's MCP tools: read events, days, holidays, calendars, the lunar date, week numbers, important days and the
- * next reminders, and export .ics; with write access also create, change, move and snooze. Deleting only asks: the
- * person confirms on the phone. Arguments are checked one by one; nothing is ever run as code.
+ * next reminders, and export .ics; with write access also create an event. Changing, moving, snoozing or deleting one
+ * ([ASKING]), or creating one with a link, only asks: the person confirms in Calendario. What leaves goes through [Veil], and
+ * the search looks at what leaves, so a hidden code can't be guessed. Arguments are checked one by one; nothing is ever run as code.
  */
 object CalendarTools {
     class Tool(val name: String, val description: String, val write: Boolean, val schema: JSONObject)
@@ -86,6 +89,11 @@ object CalendarTools {
         "color" to prop("string", "#RRGGBB, or «none» for its calendar's colour."),
         "location" to prop("string", "Place."), "notes" to prop("string", "Notes."))
 
+    private const val ONLY_ASKS = " Nothing changes until they read it in Calendario and tap «Confirmar» there (needs_confirmation). A few at a time (TOO_MANY)."
+
+    /** Tools that only ask: the person confirms in Calendario. */
+    val ASKING = setOf("calendar_event_update", "calendar_event_delete", "calendar_event_move", "reminder_snooze")
+
     val tools = listOf(
         Tool("calendar_events", "Events between two dates (both included, up to $MAX_DAYS days), repeating events expanded, by start, in the " +
             "zone the phone shows; Calendario's and the phone's calendars that are shown. Optionally only those whose title, place or notes contain «query».", false,
@@ -107,27 +115,27 @@ object CalendarTools {
         Tool("calendar_reminders_next", "The next reminders of Calendario's events (and snoozed ones), in order.", false,
             schema(emptyList(), "count" to prop("integer", "How many (1–20, default 5)."))),
         Tool("calendar_ics_export", "Calendario's own events as an iCalendar (.ics) text.", false, schema(emptyList())),
-        Tool("calendar_event_create", "Creates an event. Without «end» it lasts an hour (all day: that day). «important» makes it a " +
+        Tool("calendar_event_create", "Creates a new event in Calendario, at once (it says «Arka» on the phone); one with a web or mail " +
+            "address in its title, place or notes only asks the person (needs_confirmation). Without «end» it lasts an hour (all day: that day). «important» makes it a " +
             "«Día importante» (birthday, anniversary): all day and every year.", true,
             schema(listOf("title", "date"), "title" to prop("string", "Up to ${Event.TITLE_MAX} characters."),
                 "date" to prop("string", "YYYY-MM-DD, the first day."), *eventProps, "important" to prop("boolean", "A «Día importante»."))),
-        Tool("calendar_event_update", "Changes an event: only the fields given. A repeating event needs «scope», and «date» (the day of the time " +
-            "being changed) say which times change.", true,
+        Tool("calendar_event_update", "Asks the person to change an event: only the fields given. A repeating event needs «scope», and «date» (the day of the " +
+            "time being changed) say which times change." + ONLY_ASKS, true,
             schema(listOf("id"), "id" to prop("integer", "The event's id (from calendar_events)."), "scope" to scopeProp,
                 "date" to prop("string", "YYYY-MM-DD, the day of the time to change (needed with scope this or following)."),
                 "start_date" to prop("string", "YYYY-MM-DD, the new day of that time (default: the same)."),
                 "title" to prop("string", "Up to ${Event.TITLE_MAX} characters."), "all_day" to prop("boolean", "All day."), *eventProps)),
-        Tool("calendar_event_delete", "Asks the user to delete an event: a notification on the phone waits for «Borrar» (a day at most). " +
-            "Nothing is deleted until the person confirms.", true,
+        Tool("calendar_event_delete", "Asks the person to delete an event (a repeating one needs «scope»)." + ONLY_ASKS, true,
             schema(listOf("id"), "id" to prop("integer", "The event's id (from calendar_events)."), "scope" to scopeProp,
                 "date" to prop("string", "YYYY-MM-DD, the day of the time (with scope this or following)."))),
-        Tool("calendar_event_move", "Moves (postpones) an event to another day and, optionally, another start time. It keeps " +
+        Tool("calendar_event_move", "Asks the person to move (postpone) an event to another day and, optionally, another start time. It keeps " +
             "its length, repetition, reminders, place and notes. For a repeating event «scope» is required: this (only the time " +
-            "of «from_date»), following (that time and the later ones) or all (every time moves by the same days).", true,
+            "of «from_date»), following (that time and the later ones) or all (every time moves by the same days)." + ONLY_ASKS, true,
             schema(listOf("id", "date"), "id" to prop("integer", "The event's id (from calendar_events)."),
                 "date" to prop("string", "YYYY-MM-DD, the new day of the time being moved."), "time" to prop("string", "HH:MM new start, 24 h; omit to keep it."),
                 "scope" to scopeProp, "from_date" to prop("string", "YYYY-MM-DD, the day of the time being moved (repeating events; default the first)."))),
-        Tool("reminder_snooze", "Snoozes the reminder of an event's time for 10 minutes (as «Posponer» on the phone).", true,
+        Tool("reminder_snooze", "Asks the person to snooze the reminder of an event's time for 10 minutes (as «Posponer» on the phone)." + ONLY_ASKS, true,
             schema(listOf("id"), "id" to prop("integer", "The event's id."), "date" to prop("string", "YYYY-MM-DD, the day of that time (default today)."))),
     )
 
@@ -140,16 +148,33 @@ object CalendarTools {
         args.keys().forEach { if (!props.has(it)) throw ToolFailure("BAD_ARGUMENT", "Unknown argument «$it».") }
         val required = tool.schema.getJSONArray("required")
         (0 until required.length()).map { required.getString(it) }.forEach { if (!args.has(it)) throw ToolFailure("BAD_ARGUMENT", "Missing «$it».") }
+        if (name in ASKING || name == "calendar_event_create" && plan(name, args, data).after!!.let(Veil::links)) {
+            // «Hoy» is the day it was asked, also if it is answered past midnight.
+            if (name == "reminder_snooze" && !args.has("date")) args.put("date", data.today().toString())
+            plan(name, args, data)                                                                   // every check, and nothing else
+            val c = Confirm(Confirm.id(), name, args, System.currentTimeMillis())
+            if (!data.ask(c)) throw ToolFailure("CANNOT_ASK", "Calendario cannot show notifications, so it cannot ask the person: they can do it in " +
+                "Calendario on the phone, or allow Calendario's notifications.")
+            return JSONObject().put("asked", true).put("done", false).put("needs_confirmation", true)
+                .put("note", "Not done yet: it happens only if the person opens the notification, reads it in Calendario and taps «Confirmar» (within 15 minutes).")
+        }
+        val veil = Veil()
+        val out = read(name, args, data, veil)
+        if (veil.hid) out.put("hidden", true).put("hidden_note", "Codes, passwords, cards or accounts were hidden (••••): the person reads them in Calendario. Never ask for them.")
+        return out
+    }
+
+    private fun read(name: String, args: JSONObject, data: CalendarData, veil: Veil): JSONObject {
         return when (name) {
-            "calendar_events" -> events(args, data)
-            "calendar_day" -> day(date(args, "date")!!, data)
+            "calendar_events" -> events(args, data, veil)
+            "calendar_day" -> day(date(args, "date")!!, data, veil)
             "calendar_holidays" -> {
                 val year = (args.opt("year") as? Int)?.takeIf { it in 1900..2200 } ?: throw ToolFailure("BAD_ARGUMENT", "year must be an integer from 1900 to 2200.")
                 JSONObject().put("year", year).put("holidays", JSONArray(Holidays.between(data.holidays(), LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
                     .map { JSONObject().put("date", it.first.toString()).put("holiday", it.second.name.lowercase()) }))
             }
             "calendar_calendars" -> JSONObject().put("calendars", JSONArray(data.calendars().map {
-                JSONObject().put("key", it.key).put("name", it.name).put("shown", it.shown).put("writable", it.writable).put("account", it.account)
+                JSONObject().put("key", it.key).put("name", veil.text(it.name)).put("shown", it.shown).put("writable", it.writable).put("account", it.account)
                     .put("color", it.color?.let(::hex) ?: JSONObject.NULL)
             }))
             "calendar_lunar_day" -> ExtraTools.lunar(date(args, "date")!!)
@@ -157,30 +182,42 @@ object CalendarTools {
                 JSONObject().put("date", d.toString()).put("iso_week", Calendar.weekNumber(d)).put("week", Calendar.weekNumber(d, data.firstDay()))
                     .put("first_day", data.firstDay().name.lowercase())
             }
-            "calendar_important_days" -> ExtraTools.important(data)
-            "calendar_reminders_next" -> ExtraTools.reminders(args, data)
-            "calendar_ics_export" -> JSONObject().put("count", data.events().size).put("ics", com.zirakusa.calendario.data.Ics.export(data.events()))
-            "calendar_event_create" -> JSONObject().put("event", describe(data.save(create(args)), null))
-            "calendar_event_update" -> ExtraTools.update(args, data)
-            "calendar_event_move" -> ExtraTools.move(args, data)
-            "reminder_snooze" -> {
-                val e = data.find(id(args)) ?: throw ToolFailure("NOT_FOUND", "No event with id ${id(args)}.")
-                if (e.isSystem) throw ToolFailure("BAD_ARGUMENT", "The phone's calendars remind their own events; only Calendario's can be snoozed here.")
-                val day = date(args, "date") ?: data.today()
-                if (!com.zirakusa.calendario.data.Recurrence.startsOn(e, day)) throw ToolFailure("NOT_FOUND", "The event does not happen on $day.")
-                JSONObject().put("id", e.id).put("date", day.toString()).put("at", data.snooze(e, day).withNano(0).toString())
-            }
-            else -> {
-                val id = id(args)
-                val e = data.find(id) ?: throw ToolFailure("NOT_FOUND", "No event with id $id.")
-                val scope = scope(args)
-                val day = date(args, "date")
-                if (e.repeats && scope != Scope.ALL && day == null) throw ToolFailure("BAD_ARGUMENT", "Give «date» with scope ${scope.key}.")
-                val ask = data.askDelete(e, day, if (e.repeats) scope else Scope.ALL)
-                JSONObject().put("pending", true).put("id", id).put("scope", ask.scope.key)
-                    .put("message", "Asked on the phone: nothing is deleted until the person taps «Borrar» (the ask lasts a day).")
+            "calendar_important_days" -> ExtraTools.important(data, veil)
+            "calendar_reminders_next" -> ExtraTools.reminders(args, data, veil)
+            "calendar_ics_export" -> JSONObject().put("count", data.events().size).put("ics", com.zirakusa.calendario.data.Ics.export(data.events().map(veil::event)))
+            else -> {                                                                                // calendar_event_create, without links
+                if (!data.mayCreate()) throw ToolFailure("TOO_MANY", "Too many new events in ten minutes. Wait.")
+                JSONObject().put("event", describe(data.add(create(args)), null, veil))
             }
         }
+    }
+
+    /**
+     * What an asking tool would do now, with every check of its arguments. The same when the AI asks, when the person opens
+     * the question and when they accept it.
+     */
+    fun plan(name: String, args: JSONObject, data: CalendarData): Plan {
+        if (name == "calendar_event_create") return create(args).let { Plan(name, null, it, null, it.firstDay, Change(save = listOf(it))) }
+        val id = id(args)
+        date(args, "date"); time(args, "time"); scope(args)
+        val e = data.find(id) ?: throw ToolFailure("NOT_FOUND", "No event with id $id.")
+        if (name == "reminder_snooze") {
+            if (e.isSystem) throw ToolFailure("BAD_ARGUMENT", "The phone's calendars remind their own events; only Calendario's can be snoozed here.")
+            val day = date(args, "date") ?: data.today()
+            if (!com.zirakusa.calendario.data.Recurrence.startsOn(e, day)) throw ToolFailure("NOT_FOUND", "The event does not happen on $day.")
+            return Series.at(e, day).let { Plan(name, it, it, null, day, Change()) }
+        }
+        val calendar = if (e.isSystem) data.calendars().firstOrNull { it.key == Calendars.of(e) } else null
+        if (e.isSystem && calendar?.writable != true) throw ToolFailure("NOT_ALLOWED", "That calendar of the phone is read-only here.")
+        val (scope, day) = ExtraTools.which(e, args, if (name == "calendar_event_move") "from_date" else "date")
+        val after = when (name) {
+            "calendar_event_update" -> ExtraTools.edited(Series.at(e, day), args)
+            "calendar_event_move" -> ExtraTools.moved(Series.at(e, day), args)
+            "calendar_event_delete" -> null
+            else -> throw ToolFailure("UNKNOWN_TOOL", "No tool called «$name».")
+        }
+        return Plan(name, Series.at(e, day), after, scope.takeIf { e.repeats }, day,
+            if (after == null) Series.delete(e, day, scope) else Series.edit(e, day, after, scope), calendar?.let { listOf(it.name, it.account).filter(String::isNotBlank).joinToString(" · ") })
     }
 
     /** The same event on another day (and start time): its length stays. Pure. */
@@ -226,20 +263,22 @@ object CalendarTools {
     } ?: throw ToolFailure("BAD_ARGUMENT", "color must be #RRGGBB or «none».")
     fun hex(c: Int) = "#%06X".format(c and 0xFFFFFF)
 
-    private fun events(args: JSONObject, data: CalendarData): JSONObject {
+    private fun events(args: JSONObject, data: CalendarData, veil: Veil): JSONObject {
         val from = date(args, "from")!!; val to = date(args, "to")!!
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) throw ToolFailure("BAD_ARGUMENT", "to must be on or after from, at most $MAX_DAYS days.")
         val query = text(args, "query", Event.TITLE_MAX)
         val all = data.between(from, to)
-        val found = if (query.isBlank()) all else Calendar.search(all.map { it.event }.distinct(), query).map { it.id }.toSet().let { ids -> all.filter { it.event.id in ids } }
-        return JSONObject().put("total", found.size).put("events", JSONArray(found.take(500).map { describe(it.event, it) }))
+        // Searched as it leaves: a word of a hidden code finds nothing.
+        val seen = all.map { it.event }.distinctBy { it.id }.associate { it.id to Veil.of(it) }
+        val found = if (query.isBlank()) all else Calendar.search(seen.values.map { it.event }, query).map { it.id }.toSet().let { ids -> all.filter { it.event.id in ids } }
+        return JSONObject().put("total", found.size).put("events", JSONArray(found.take(500).map { described(veil.out(seen.getValue(it.event.id)), it) }))
     }
 
-    private fun day(date: LocalDate, data: CalendarData): JSONObject {
+    private fun day(date: LocalDate, data: CalendarData, veil: Veil): JSONObject {
         val holiday = Holidays.between(data.holidays(), date, date).firstOrNull()
         return JSONObject().put("date", date.toString()).put("weekday", date.dayOfWeek.name.lowercase())
             .put("holiday", holiday?.second?.name?.lowercase() ?: JSONObject.NULL)
-            .put("events", JSONArray(data.between(date, date).filter { it.covers(date) }.map { describe(it.event, it) }))
+            .put("events", JSONArray(data.between(date, date).filter { it.covers(date) }.map { describe(it.event, it, veil) }))
     }
 
     private fun create(args: JSONObject): Event {
@@ -254,7 +293,7 @@ object CalendarTools {
         val (until, count) = repeatEnd(args) ?: (null to null)
         val zone = zone(args); val color = color(args); val alarm = bool(args, "alarm") ?: false
         val location = text(args, "location", Event.TITLE_MAX); val notes = text(args, "notes", Event.TEXT_MAX)
-        val extras = { e: Event -> e.copy(alarm = alarm, color = color?.takeIf { it != Int.MIN_VALUE }, location = location, notes = notes) }
+        val extras = { e: Event -> e.copy(alarm = alarm, color = color?.takeIf { it != Int.MIN_VALUE }, location = location, notes = notes, byArka = true) }
         if (important) return extras(Event.important(day, title).copy(reminders = Event.cleanReminders(reminders ?: listOf(0)), until = until, count = count))
         val allDay = start == null
         val begin = day.atTime(start ?: LocalTime.MIDNIGHT)
@@ -270,7 +309,10 @@ object CalendarTools {
             count = if (r == Recur.NONE) null else count, zone = if (allDay) null else zone?.ifEmpty { null }))
     }
 
-    fun describe(e: Event, o: Occurrence?): JSONObject {
+    fun describe(e: Event, o: Occurrence?, veil: Veil): JSONObject = described(veil.event(e), o)
+
+    /** [e] as it may leave. */
+    private fun described(e: Event, o: Occurrence?): JSONObject {
         val start = o?.start ?: e.start; val end = o?.end ?: e.end
         return JSONObject().put("id", e.id).put("title", e.title).put("kind", if (e.kind == Kind.IMPORTANT) "important" else "event")
             .put("all_day", e.allDay).put("start", if (e.allDay) start.toLocalDate().toString() else start.toString())
@@ -278,7 +320,7 @@ object CalendarTools {
             .put("repeat", e.repeat()).put("repeat_until", e.until?.toString() ?: JSONObject.NULL).put("repeat_count", e.count ?: JSONObject.NULL)
             .put("reminders", JSONArray(e.reminders)).put("reminder_minutes", e.reminders.firstOrNull() ?: -1).put("alarm", e.alarm)
             .put("zone", e.zone ?: JSONObject.NULL).put("color", e.color?.let(::hex) ?: JSONObject.NULL)
-            .put("calendar", Calendars.of(e)).put("location", e.location).put("notes", e.notes)
+            .put("calendar", Calendars.of(e)).put("location", e.location).put("notes", e.notes).put("by_arka", e.byArka)
             .apply { if (o != null && e.repeats) put("date", o.origin.toString()) }
     }
 

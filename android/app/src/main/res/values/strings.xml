@@ -95,7 +95,7 @@
     <string name="views">Vistas</string>
     <string name="week_numbers">Mostrar los números de la semana</string>
     <string name="year">Año</string>
-    <string name="privacy_text">Calendario no tiene anuncios ni estadísticas, ni permiso de internet. Tus eventos y días importantes se guardan solo en este teléfono, fuera de las copias en la nube. Los feriados y los calendarios lunar e islámico se calculan en el teléfono. Solo si activas «Calendarios del teléfono» y das el permiso de calendario, Calendario lee y escribe los calendarios de las cuentas del teléfono (lo que Android sincroniza con esas cuentas depende de ellas). Exportar o importar .ics usa solo el archivo que tú eliges, e importar siempre pregunta antes de guardar. Al desinstalar se borran los eventos y ajustes propios de Calendario, no los de los calendarios del teléfono ni los .ics exportados. Solo si enciendes la conexión IPC con Gateway Hub, Arka (firmada por el mismo desarrollador) puede leer tus eventos y crearlos o cambiarlos; para borrar, siempre pide tu sí en el teléfono.</string>
+    <string name="privacy_text">Calendario no tiene anuncios ni estadísticas, ni permiso de internet. Tus eventos y días importantes se guardan solo en este teléfono, fuera de las copias en la nube. Los feriados y los calendarios lunar e islámico se calculan en el teléfono. Solo si activas «Calendarios del teléfono» y das el permiso de calendario, Calendario lee y escribe los calendarios de las cuentas del teléfono (lo que Android sincroniza con esas cuentas depende de ellas). Exportar o importar .ics usa solo el archivo que tú eliges, e importar siempre pregunta antes de guardar. Al desinstalar se borran los eventos y ajustes propios de Calendario, no los de los calendarios del teléfono ni los .ics exportados. Solo si enciendes la conexión con Gateway Hub dentro de Calendario, y por los días que elijas, Arka (firmada por el mismo desarrollador) puede leer tus eventos (con los códigos y claves que se reconocen tapados) y crear nuevos; cambiar o borrar solo lo propone y lo confirmas tú aquí.</string>
     <string name="hub_link_permission">Vincular con Gateway Hub</string>
     <string name="mcp_status_off">Apagado</string>
     <plurals name="days_left">
@@ -125,14 +125,9 @@
     <string name="end_before_start">El fin es antes del inicio: al guardar se ajustará.</string>
     <!-- 1.0.0 -->
     <string name="channel_alarms">Alarmas de eventos</string>
-    <string name="channel_ai_deletes">Borrados que pide la IA</string>
     <string name="snooze">Posponer 10 min</string>
     <string name="stop">Detener</string>
     <string name="slide_to_stop">Desliza hacia arriba para detener</string>
-    <string name="ai_delete_title">La IA pide borrar un evento</string>
-    <string name="ai_delete_text">«%1$s» (%2$s). No se borra nada sin tu sí.</string>
-    <string name="ai_delete_dialog">Arka pidió borrar «%1$s» (%2$s). ¿Lo borras?</string>
-    <string name="ai_delete_no">No borrar</string>
     <string name="scope_this">solo este</string>
     <string name="scope_following">este y los siguientes</string>
     <string name="scope_all">todos</string>
@@ -265,4 +260,29 @@
         <item>rayab</item><item>shabán</item><item>ramadán</item><item>shawwal</item><item>dhu al-qada</item><item>dhu al-hiyya</item>
     </string-array>
     <string name="reminder_week">1 semana antes</string>
+    <!-- What an AI asks, answered only here (1.0.1). -->
+    <string name="by_arka">Arka</string>
+    <string name="made_by_arka">Creado por Arka</string>
+    <string name="channel_arka">Peticiones de Arka</string>
+    <string name="ask_hint">Toca para verlo entero en Calendario y decidir. Si no lo confirmas tú, no cambia nada.</string>
+    <string name="ask_create">Arka quiere crear un evento con un enlace</string>
+    <string name="ask_update">Arka quiere cambiar un evento</string>
+    <string name="ask_move">Arka quiere mover un evento</string>
+    <string name="ask_delete">Arka quiere eliminar un evento</string>
+    <string name="ask_snooze">Arka quiere posponer un aviso 10 minutos</string>
+    <string name="ask_event">Evento</string>
+    <string name="ask_new">Se creará</string>
+    <string name="ask_now">Ahora</string>
+    <string name="ask_then">Quedará así</string>
+    <string name="ask_scope">Cambia: %1$s</string>
+    <string name="ask_scope_delete">Se elimina: %1$s</string>
+    <string name="ask_forever">Se elimina para siempre: Calendario no tiene papelera.</string>
+    <string name="ask_account">Está en «%1$s», un calendario del teléfono que se sincroniza: el cambio llega a tu cuenta y, si el evento tiene invitados, pueden recibir un aviso.</string>
+    <string name="confirm">Confirmar</string>
+    <string name="ask_no">No</string>
+    <string name="ask_gone">Esa petición ya no está. Pídela de nuevo si la necesitas.</string>
+    <string name="ask_changed">No se hizo nada: algo cambió después de mostrártelo. Pídelo de nuevo.</string>
+    <string name="ask_failed">Android no dejó hacer todo el cambio en ese calendario. Revisa el evento.</string>
+    <string name="ask_editing">Termina el evento que estás escribiendo y verás lo que pide Arka.</string>
+    <string name="ask_done">Hecho</string>
 </resources>

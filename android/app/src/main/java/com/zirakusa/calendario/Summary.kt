@@ -14,14 +14,16 @@ import com.zirakusa.calendario.data.Holidays
 import com.zirakusa.calendario.data.Occurrence
 import com.zirakusa.calendario.data.Settings
 import com.zirakusa.calendario.data.SharedValues
+import com.zirakusa.calendario.data.Veil
 import java.time.LocalDate
 
-/** The lines of «Hoy» for the family summary: the holiday, then each event («09:00 Reunión», «Todo el día · Viaje»). Pure. */
+/** The lines of «Hoy» for the family summary: the holiday, then each event («09:00 Reunión», «Todo el día · Viaje»); codes, passwords
+ * and accounts come as «••••» ([Veil]). Pure. */
 object SummaryLines {
     const val MAX = 5
     fun today(items: List<Occurrence>, day: LocalDate, holiday: String?, allDay: String, untitled: String, time: (Int, Int) -> String): List<String> =
         (listOfNotNull(holiday) + items.map { o ->
-            val title = o.event.title.ifBlank { untitled }
+            val title = Veil().event(o.event).title.ifBlank { untitled }
             if (o.event.allDay || o.day != day) "$allDay · $title" else "${time(o.start.hour, o.start.minute)} $title"
         }).take(MAX)
 }

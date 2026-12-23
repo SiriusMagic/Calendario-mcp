@@ -3,7 +3,7 @@
 Calendario para Android en negro con acento rojo. Parte de la familia de Stone, Luma, Calculadora, Notas, Filem, Nivel y
 Reloj: tu IA (Claude, ChatGPT…) puede **leer y crear tus eventos** por MCP.
 
-## Estado (1.0.0)
+## Estado (1.0.1)
 
 > **Sin probar en un teléfono real**: compila y pasa las pruebas automáticas, nada más. Ver `CHANGELOG.md`.
 
@@ -26,16 +26,15 @@ Reloj: tu IA (Claude, ChatGPT…) puede **leer y crear tus eventos** por MCP.
   evento».
 - **Herramientas para Arka (IPC firmado):** lectura `calendar_events`, `calendar_day`, `calendar_holidays`,
   `calendar_calendars`, `calendar_lunar_day`, `calendar_week_number`, `calendar_important_days`,
-  `calendar_reminders_next`, `calendar_ics_export`; con escritura `calendar_event_create`, `calendar_event_update`,
-  `calendar_event_move`, `reminder_snooze` (cambiar o mover uno que se repite exige decir qué veces) y
-  `calendar_event_delete`, que **solo pregunta**: borra la persona en el teléfono. Crear, cambiar, mover y posponer sí
-  ocurren sin tocar el teléfono, como en toda la familia, con estos límites: la conexión IPC está apagada de fábrica,
-  solo responde a una app con la firma de Arka, escribir necesita un token de escritura y borrar siempre pregunta.
+  `calendar_reminders_next`, `calendar_ics_export`; con los códigos y claves tapados; `calendar_event_create` crea al
+  momento un evento marcado «Arka» (con un enlace dentro, pregunta). `calendar_event_update`, `calendar_event_move`,
+  `calendar_event_delete` y `reminder_snooze` **solo lo proponen:** lo lees completo y lo confirmas dentro de Calendario; sin
+  notificaciones, no pasa nada. Solo tú enciendes la conexión, por 1, 7 o 30 días.
 - **Resumen para Inicio:** la tarjeta «Hoy en tu calendario» en la pantalla «Hoy» de Inicio.
 - Sin anuncios ni estadísticas; sin permiso de internet ni de contactos.
 
-APK: [`android/Calendario-1.0.0.apk`](android/Calendario-1.0.0.apk) (`com.zirakusa.calendario`), firmado con la clave
-de depuración del entorno de compilación, distinta de la de 0.8.0: **hay que desinstalar 0.8.0 antes, y con ello se
+APK: [`android/Calendario-1.0.1.apk`](android/Calendario-1.0.1.apk) (`com.zirakusa.calendario`), firmado con la clave
+de depuración del entorno de compilación, la misma de 1.0.0 (se instala encima) y distinta de la de 0.8.0: **desde esa hay que desinstalar 0.8.0 antes, y con ello se
 pierden los eventos, días importantes y ajustes propios de Calendario** (0.8.0 no sabe exportar: pide antes a Arka la
 lista con `calendar_events` o apúntalos). No se pierden los eventos de los calendarios del teléfono. La protección del
 IPC con Arka depende de esa clave. Detalles en `CHANGELOG.md`.

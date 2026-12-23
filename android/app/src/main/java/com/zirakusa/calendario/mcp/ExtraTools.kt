@@ -6,8 +6,8 @@ import com.zirakusa.calendario.data.Lunar
 import com.zirakusa.calendario.data.Recur
 import com.zirakusa.calendario.data.Recurrence
 import com.zirakusa.calendario.data.Remind
+import com.zirakusa.calendario.data.Veil
 import com.zirakusa.calendario.data.Scope
-import com.zirakusa.calendario.data.Series
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
@@ -31,35 +31,35 @@ internal object ExtraTools {
             .put("festival", Lunar.festival(d)?.name?.lowercase() ?: JSONObject.NULL)
     }
 
-    fun important(data: CalendarData): JSONObject {
+    fun important(data: CalendarData, veil: Veil): JSONObject {
         val today = data.today()
         val list = data.between(today, today.plusDays(400)).filter { it.event.kind == Kind.IMPORTANT }.distinctBy { it.event.id }
             .map { o ->
-                JSONObject().put("id", o.event.id).put("title", o.event.title).put("next", o.day.toString()).put("days_left", ChronoUnit.DAYS.between(today, o.day))
+                JSONObject().put("id", o.event.id).put("title", veil.event(o.event).title).put("next", o.day.toString()).put("days_left", ChronoUnit.DAYS.between(today, o.day))
                     .put("since", o.event.firstDay.toString()).put("from_phone", o.event.isSystem)
             }
         return JSONObject().put("today", today.toString()).put("important_days", JSONArray(list))
     }
 
-    fun reminders(args: JSONObject, data: CalendarData): JSONObject {
+    fun reminders(args: JSONObject, data: CalendarData, veil: Veil): JSONObject {
         val count = if (!args.has("count")) 5 else (args.opt("count") as? Int)?.takeIf { it in 1..20 } ?: throw ToolFailure("BAD_ARGUMENT", "count must be 1–20.")
         val now = data.now()
         val due = Remind.due(data.events(), now, now.plusDays(60), data.view()).take(count).map { d ->
-            JSONObject().put("id", d.occurrence.event.id).put("title", d.occurrence.event.title).put("at", d.at.toString())
-                .put("minutes_before", d.minutes).put("event_start", CalendarTools.describe(d.occurrence.event, d.occurrence).getString("start"))
+            JSONObject().put("id", d.occurrence.event.id).put("title", veil.event(d.occurrence.event).title).put("at", d.at.toString())
+                .put("minutes_before", d.minutes).put("event_start", CalendarTools.describe(d.occurrence.event, d.occurrence, veil).getString("start"))
                 .put("alarm", d.occurrence.event.alarm).put("snoozed", false)
         }
         val snoozed = data.snoozes().filter { it.at.isAfter(now) }.mapNotNull { s ->
-            data.find(s.eventId)?.let { e -> JSONObject().put("id", e.id).put("title", e.title).put("at", s.at.toString()).put("alarm", e.alarm).put("snoozed", true) }
+            data.find(s.eventId)?.let { e -> JSONObject().put("id", e.id).put("title", veil.event(e).title).put("at", s.at.toString()).put("alarm", e.alarm).put("snoozed", true) }
         }
         return JSONObject().put("reminders", JSONArray((due + snoozed).sortedBy { it.getString("at") }.take(count)))
     }
 
-    fun update(args: JSONObject, data: CalendarData): JSONObject {
-        val id = CalendarTools.id(args)
-        val e = data.find(id) ?: throw ToolFailure("NOT_FOUND", "No event with id $id.")
-        val (scope, day) = which(e, args, "date")
-        val base = Series.at(e, day)
+    /** [base] (the time being changed) with the fields given. */
+    fun edited(base: Event, args: JSONObject): Event {
+        // What was hidden from the AI comes back as «••••»: writing that over the event would lose it.
+        for ((key, old) in listOf("title" to base.title, "location" to base.location, "notes" to base.notes))
+            if (HIDDEN in args.optString(key) && HIDDEN !in old) throw ToolFailure("HIDDEN_TEXT", "Part of «$key» is hidden from you (••••) and replacing it would lose it: the person edits it in Calendario.")
         val title = if (args.has("title")) CalendarTools.text(args, "title", Event.TITLE_MAX).ifBlank { throw ToolFailure("BAD_ARGUMENT", "title must not be empty.") } else base.title
         val allDay = CalendarTools.bool(args, "all_day") ?: base.allDay
         val newDay = CalendarTools.date(args, "start_date") ?: base.firstDay
@@ -79,30 +79,28 @@ internal object ExtraTools {
         val (until, count) = CalendarTools.repeatEnd(args) ?: (base.until to base.count)
         val zone = CalendarTools.zone(args)?.let { it.ifEmpty { null } } ?: if (args.has("zone")) null else base.zone
         val color = CalendarTools.color(args)?.let { if (it == Int.MIN_VALUE) null else it } ?: if (args.has("color")) null else base.color
-        val edited = base.copy(title = title, allDay = allDay, start = start, end = end, recur = recur,
+        return base.copy(title = title, allDay = allDay, start = start, end = end, recur = recur,
             until = if (recur == Recur.NONE) null else until, count = if (recur == Recur.NONE) null else count,
             reminders = CalendarTools.reminders(args)?.let(Event::cleanReminders) ?: base.reminders, alarm = CalendarTools.bool(args, "alarm") ?: base.alarm,
             zone = if (allDay) null else zone, color = color,
             location = if (args.has("location")) CalendarTools.text(args, "location", Event.TITLE_MAX) else base.location,
             notes = if (args.has("notes")) CalendarTools.text(args, "notes", Event.TEXT_MAX) else base.notes)
-        return apply(e, day, edited, scope, data)
     }
 
-    /** «Mover»: the time of «from_date» (or the first) to «date» and maybe «time»; a repeating event needs its scope. */
-    fun move(args: JSONObject, data: CalendarData): JSONObject {
-        val id = CalendarTools.id(args)
+    /** «Mover»: [base] to «date» and maybe «time». */
+    fun moved(base: Event, args: JSONObject): Event {
         val newDay = CalendarTools.date(args, "date")!!; val at = CalendarTools.time(args, "time")
-        val e = data.find(id) ?: throw ToolFailure("NOT_FOUND", "No event with id $id.")
-        if (at != null && e.allDay) throw ToolFailure("BAD_ARGUMENT", "An all-day event has no time; give only «date».")
-        val (scope, day) = which(e, args, "from_date")
-        return apply(e, day, CalendarTools.move(Series.at(e, day), newDay, at), scope, data)
+        if (at != null && base.allDay) throw ToolFailure("BAD_ARGUMENT", "An all-day event has no time; give only «date».")
+        return CalendarTools.move(base, newDay, at)
     }
+
+    private const val HIDDEN = "••"
 
     /**
      * Which times of [e] change: a repeating event must say its scope (no default, so a whole series is never changed by
      * mistake), and «this» / «following» the day of the time ([dayKey]). Returns the scope and that day.
      */
-    private fun which(e: Event, args: JSONObject, dayKey: String): Pair<Scope, LocalDate> {
+    fun which(e: Event, args: JSONObject, dayKey: String): Pair<Scope, LocalDate> {
         if (e.repeats && !args.has("scope")) throw ToolFailure("BAD_ARGUMENT", "This event repeats: give «scope» (this, following or all).")
         val scope = if (e.repeats) CalendarTools.scope(args) else Scope.ALL
         val given = CalendarTools.date(args, dayKey)
@@ -111,15 +109,5 @@ internal object ExtraTools {
         val day = given ?: e.firstDay
         if (!Recurrence.startsOn(e, day)) throw ToolFailure("NOT_FOUND", "The event does not happen on $day.")
         return scope to day
-    }
-
-    /** Saves a series change. A change that would remove an event is never applied here: it becomes a question on the phone. */
-    private fun apply(e: Event, day: LocalDate, edited: Event, scope: Scope, data: CalendarData): JSONObject {
-        val change = Series.edit(e, day, edited, scope)
-        val asked = change.delete.mapNotNull { id -> data.find(id)?.let { data.askDelete(it, null, Scope.ALL) } }
-        val saved = change.save.map { data.save(it) }
-        return JSONObject().put("scope", if (e.repeats) scope.key else "all").put("events", JSONArray(saved.map { CalendarTools.describe(it, null) }))
-            .apply { if (saved.size == 1) put("event", CalendarTools.describe(saved[0], null)) }
-            .apply { if (asked.isNotEmpty()) put("pending_deletes", asked.size) }
     }
 }

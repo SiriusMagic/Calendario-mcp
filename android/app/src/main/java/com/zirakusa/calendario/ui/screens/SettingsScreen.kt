@@ -14,6 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,10 +36,12 @@ import com.zirakusa.familia.ui.FamiliaMcp
 
 /**
  * «Ajustes»: the app's own options, then the family's settings from Stone (module `familia`): Temas y personalización,
- * Pantalla inmersiva, Idioma, Modo MCP (opens Arka), Opiniones y sugerencias and Sobre Calendario.
+ * Pantalla inmersiva, Idioma, Conexión IPC con Gateway Hub, Opiniones y sugerencias and Sobre Calendario.
  */
 @Composable fun SettingsScreen(state: CalState, toast: (String) -> Unit, openArka: () -> Unit = {}, more: SettingsActions = SettingsActions()) {
     var page by rememberSaveable { mutableStateOf<FamiliaPage?>(null) }
+    LaunchedEffect(state.openHub) { if (state.openHub) { page = FamiliaPage.HUB; state.openHub = false } }
+    LaunchedEffect(Unit) { HubIpc.refresh() }
     page?.let { shown ->
         FamiliaPageScreen(shown, { page = it }) { AppLook(state.themeMode, state.accent, state::changeTheme, state::changeAccent) }
         return

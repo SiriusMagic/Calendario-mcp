@@ -95,7 +95,7 @@
     <string name="views">Views</string>
     <string name="week_numbers">Show week numbers</string>
     <string name="year">Year</string>
-    <string name="privacy_text">Calendario has no ads, no analytics and no internet permission. Your events and important days are kept only on this phone, out of cloud backups. Holidays and the lunar and Islamic calendars are worked out on the phone. Only if you turn on “Phone calendars” and grant the calendar permission does Calendario read and write the calendars of the phone’s accounts (what Android syncs with those accounts depends on them). Exporting or importing .ics uses only the file you pick, and importing always asks before saving. Uninstalling deletes Calendario’s own events and settings, not those in the phone’s calendars nor exported .ics files. Only if you turn on the IPC connection with Gateway Hub can Arka (signed by the same developer) read your events and create or change them; to delete, it always asks for your yes on the phone.</string>
+    <string name="privacy_text">Calendario has no ads, no analytics and no internet permission. Your events and important days are kept only on this phone, out of cloud backups. Holidays and the lunar and Islamic calendars are worked out on the phone. Only if you turn on “Phone calendars” and grant the calendar permission does Calendario read and write the calendars of the phone’s accounts (what Android syncs with those accounts depends on them). Exporting or importing .ics uses only the file you pick, and importing always asks before saving. Uninstalling deletes Calendario’s own events and settings, not those in the phone’s calendars nor exported .ics files. Only if you turn on the connection with Gateway Hub inside Calendario, and for the days you choose, can Arka (signed by the same developer) read your events (with the codes and passwords it recognises hidden) and create new ones; it can only ask to change or delete, and you confirm it here.</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
     <string name="mcp_status_off">Off</string>
     <plurals name="days_left">
@@ -123,14 +123,9 @@
     <string name="end_before_start">The end is before the start: saving will adjust it.</string>
     <!-- 1.0.0 -->
     <string name="channel_alarms">Event alarms</string>
-    <string name="channel_ai_deletes">Deletions the AI asks for</string>
     <string name="snooze">Snooze 10 min</string>
     <string name="stop">Stop</string>
     <string name="slide_to_stop">Slide up to stop</string>
-    <string name="ai_delete_title">The AI asks to delete an event</string>
-    <string name="ai_delete_text">“%1$s” (%2$s). Nothing is deleted without your yes.</string>
-    <string name="ai_delete_dialog">Arka asked to delete “%1$s” (%2$s). Delete it?</string>
-    <string name="ai_delete_no">Don’t delete</string>
     <string name="scope_this">only this one</string>
     <string name="scope_following">this and following</string>
     <string name="scope_all">all of them</string>
@@ -255,4 +250,29 @@
         <item>Rajab</item><item>Shaban</item><item>Ramadan</item><item>Shawwal</item><item>Dhu al-Qadah</item><item>Dhu al-Hijjah</item>
     </string-array>
     <string name="reminder_week">1 week before</string>
+    <!-- What an AI asks, answered only here (1.0.1). -->
+    <string name="by_arka">Arka</string>
+    <string name="made_by_arka">Created by Arka</string>
+    <string name="channel_arka">Arka\'s requests</string>
+    <string name="ask_hint">Tap to read it whole in Calendario and decide. Unless you confirm it, nothing changes.</string>
+    <string name="ask_create">Arka wants to create an event with a link</string>
+    <string name="ask_update">Arka wants to change an event</string>
+    <string name="ask_move">Arka wants to move an event</string>
+    <string name="ask_delete">Arka wants to delete an event</string>
+    <string name="ask_snooze">Arka wants to snooze a reminder for 10 minutes</string>
+    <string name="ask_event">Event</string>
+    <string name="ask_new">It will be created</string>
+    <string name="ask_now">Now</string>
+    <string name="ask_then">It will be</string>
+    <string name="ask_scope">Changes: %1$s</string>
+    <string name="ask_scope_delete">Deleted: %1$s</string>
+    <string name="ask_forever">It is deleted for good: Calendario has no trash.</string>
+    <string name="ask_account">It is in «%1$s», a calendar of the phone that syncs: the change reaches your account and, if the event has guests, they may be told.</string>
+    <string name="confirm">Confirm</string>
+    <string name="ask_no">No</string>
+    <string name="ask_gone">That request is no longer there. Ask for it again if you need it.</string>
+    <string name="ask_changed">Nothing was done: something changed after it was shown to you. Ask for it again.</string>
+    <string name="ask_failed">Android did not let the whole change through in that calendar. Check the event.</string>
+    <string name="ask_editing">Finish the event you are writing and you will see what Arka asks.</string>
+    <string name="ask_done">Done</string>
 </resources>

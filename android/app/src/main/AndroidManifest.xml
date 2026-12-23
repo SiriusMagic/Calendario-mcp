@@ -118,7 +118,6 @@
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".AiDeleteReceiver" android:exported="false" />
         <receiver android:name=".ListWidget" android:exported="false" android:label="@string/widget_list_description">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_list_info" />

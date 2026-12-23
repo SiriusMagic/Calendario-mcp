@@ -50,7 +50,7 @@ fun barColor(state: CalState, o: Occurrence) = Color(state.colorOf(o.event))
 @Composable fun EventRow(o: Occurrence, h24: Boolean, color: Color, day: LocalDate = o.day, onClick: () -> Unit) {
     val part = o.dayOf(day)?.let { (n, total) -> " · " + stringResource(R.string.day_of, n, total) } ?: ""
     val sub = (if (o.event.kind == Kind.IMPORTANT) stringResource(R.string.important_day) else spanText(o, h24, day)) + part +
-        if (o.event.location.isNotBlank()) " · ${o.event.location}" else ""
+        (if (o.event.location.isNotBlank()) " · ${o.event.location}" else "") + if (o.event.byArka) " · " + stringResource(R.string.by_arka) else ""
     Line(color, eventTitle(o.event), sub, if (o.event.kind == Kind.IMPORTANT) Icons.Outlined.Cake else Icons.Outlined.Schedule, onClick)
 }
 

@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 ## Pendiente (se puede hacer sin internet)
-- Probar 1.0.0 en un teléfono real: alarmas a pantalla completa, posponer, widgets, calendarios del teléfono, `.ics`.
+- Probar en un teléfono real lo de 1.0.1 (notificaciones de lo que pide Arka, su confirmación y la conexión que caduca) y lo de 1.0.0: alarmas a pantalla completa, posponer, widgets, calendarios del teléfono, `.ics`.
 - Feriados de Ecuador trasladados por decreto (hoy se calculan con las reglas fijas).
 - Repeticiones complejas propias («el segundo martes», «cada 3 días», días sueltos de la semana): hoy solo se
   conservan tal cual si vienen de un calendario del teléfono o de un `.ics` (en este caso, como evento único).

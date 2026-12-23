@@ -4,7 +4,7 @@
 - {app}'s exception: uninstalling it deletes its own events, important days and settings, but **not** the events you saved in the phone's calendars (they belong to Android and its accounts) nor the .ics files you exported (they are wherever you saved them). Delete them yourself if you no longer want them.
 - Phone calendars (off by default): only if you turn them on and grant the calendar permission does {app} read and write the calendars of the phone's accounts; what those accounts sync depends on them, not on {app}.
 - We do not sell or share personal information.
-- IPC connection with Gateway Hub (off by default): only if you turn it on can Arka (signed with the same key) read your events and create, change, move them or snooze their reminders inside the phone, without internet; to delete, it always asks for your «Borrar» on the phone.
+- IPC connection with Gateway Hub (off by default): only if you turn it on yourself inside {app}, and for the 1, 7 or 30 days you choose, can Arka (signed with the same key) read your events (the codes, passwords, cards and accounts it recognises come out hidden) and create new ones inside the phone, without internet; it can only ask to change, move, snooze or delete, and you confirm it inside {app}.
 - Feedback and suggestions: {app} prepares the report and you choose which app sends it. With "Shake to report" a screenshot is kept in the app's temporary storage; it only leaves the phone if you share it.
 - Links such as "Rate us" open your browser on a third-party site, with its own policy.
 

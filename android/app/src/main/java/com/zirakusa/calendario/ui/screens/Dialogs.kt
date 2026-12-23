@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import com.zirakusa.calendario.R
 import com.zirakusa.calendario.data.Calendars
 import com.zirakusa.calendario.data.Event
-import com.zirakusa.calendario.data.PendingDelete
 import com.zirakusa.calendario.data.Scope
 import com.zirakusa.calendario.ui.Ask
 import com.zirakusa.calendario.ui.CalState
@@ -43,7 +42,7 @@ import com.zirakusa.calendario.ui.theme.CalColors
 
 
 /** Before saving or deleting: a repeating event offers «Solo este», «Este y los siguientes» and «Todos»; a single one asks «¿Eliminar?». */
-@Composable fun AskDialog(state: CalState, ask: Ask) {
+@Composable fun ScopeDialog(state: CalState, ask: Ask) {
     val repeats = state.original?.repeats == true
     val dismiss = { state.ask = null }
     if (ask == Ask.DELETE && !repeats) return AlertDialog(dismiss, title = { Text(stringResource(R.string.delete_confirm)) },
@@ -92,19 +91,13 @@ import com.zirakusa.calendario.ui.theme.CalColors
     }
 }
 
-/** The AI asked to delete: shown when Calendario opens (the same ask is also in a notification). */
-@Composable fun AiDeleteDialog(ask: PendingDelete, scope: String, onAnswer: (Boolean) -> Unit) = AlertDialog({ },
-    title = { Text(stringResource(R.string.ai_delete_title)) },
-    text = { Text(stringResource(R.string.ai_delete_dialog, ask.title.ifBlank { stringResource(R.string.no_title) }, scope)) },
-    confirmButton = { TextButton({ onAnswer(true) }) { Text(stringResource(R.string.delete), color = CalColors.Danger) } },
-    dismissButton = { TextButton({ onAnswer(false) }) { Text(stringResource(R.string.ai_delete_no), color = CalColors.Text) } })
-
 /** An .ics opened from Calendario or from another app: nothing is saved until «Importar». */
 @Composable fun ImportDialog(p: PendingImport, h24: Boolean, onCancel: () -> Unit, onImport: () -> Unit) {
     val l = locale(); val am = stringResource(R.string.am); val pm = stringResource(R.string.pm)
     AlertDialog(onCancel,
         title = { Text(pluralStringResource(R.plurals.import_question, p.events.size, p.events.size, p.file)) },
         text = {
+            com.zirakusa.familia.ui.GuardTouches()
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 p.events.take(PREVIEW).forEach { e ->
                     Text(e.title.ifBlank { stringResource(R.string.no_title) }, fontSize = 16.sp)

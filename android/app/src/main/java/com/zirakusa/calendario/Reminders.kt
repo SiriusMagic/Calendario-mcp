@@ -116,7 +116,7 @@ object Reminders {
         val text = listOf(whenText(o), o.event.location).filter { it.isNotBlank() }.joinToString(" · ")
         val title = o.event.title.ifBlank { context.getString(R.string.no_title) }
         val n = NotificationCompat.Builder(context, if (o.event.alarm) ALARM_CHANNEL else CHANNEL).setSmallIcon(R.drawable.ic_stat_event)
-            .setContentTitle(title).setContentText(text).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open)
+            .setContentTitle(title).setContentText(text).setSubText(if (o.event.byArka) context.getString(R.string.made_by_arka) else null).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open)
             .addAction(0, context.getString(R.string.snooze), action(ACTION_SNOOZE, 1))
         if (o.event.alarm) {
             // «Estilo: alarma»: over the lock screen, with sound, until stopped or snoozed (Android may show it as a banner instead).
